@@ -1206,7 +1206,7 @@ button.cal-cell{cursor:pointer}
   function api(action,p,post){
     p=p||{};
     if(!ATT_API)return demoApi(action,p);
-    var ctl=new AbortController(),tm=setTimeout(function(){ctl.abort();},25000),req;
+    var ctl=new AbortController(),tm=setTimeout(function(){ctl.abort();},60000),req;
     if(post){
       req=fetch(ATT_API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({key:ATT_KEY,action:action},p)),signal:ctl.signal});
     }else{
