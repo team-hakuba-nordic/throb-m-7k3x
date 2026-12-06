@@ -575,7 +575,7 @@ button.cal-cell{cursor:pointer}
         <button type="button" class="btn sm ghost" id="attchg">名前を変更</button>
       </div>
       <div id="attpick">
-        <p class="small">名前を選んでください（次回から覚えています）．</p>
+        <p class="small">名前を選んでください．</p>
         <div class="attsel">
           <select id="attorg" aria-label="所属"></select>
           <select id="attwho" aria-label="名前"></select>
@@ -1344,7 +1344,6 @@ button.cal-cell{cursor:pointer}
   }
   function chooseMember(m){
     ME={row:m.row,name:m.name,org:m.org||""};
-    lsSet("throb_att_me",ME);
     A={};SEL=null;
     renderPicker();refresh();loadMine();
   }
@@ -1353,7 +1352,7 @@ button.cal-cell{cursor:pointer}
   $("attchg").onclick=function(){
     if(saving||Object.keys(pending).length){flash("保存中です．少しお待ちください．");return;}
     failed=false;setErr("");
-    ME=null;lsDel("throb_att_me");A={};SEL=null;
+    ME=null;A={};SEL=null;
     renderPicker();refresh();
   };
   $("attadd").onclick=function(){
@@ -1377,10 +1376,8 @@ button.cal-cell{cursor:pointer}
   renderPicker();
   api("members").then(function(r){
     MEMBERS=r.members||[];
-    var saved=lsGet("throb_att_me");
-    var hit=saved&&MEMBERS.filter(function(m){return m.row===saved.row&&m.name===saved.name;})[0];
-    if(hit){ME={row:hit.row,name:hit.name,org:hit.org||""};renderPicker();loadMine();}
-    else{if(saved)lsDel("throb_att_me");renderPicker();}
+    lsDel("throb_att_me");
+    renderPicker();
   }).catch(function(e){setErr("名簿を読み込めませんでした．"+e.message);});
   redrawCal();
   syncBar();
