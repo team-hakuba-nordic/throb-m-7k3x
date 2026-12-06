@@ -478,13 +478,37 @@ body{background:var(--bg);color:var(--fg)}
 .alist{margin:.6em 0 0;padding-left:1.4em;list-style:disc}.alist li{margin:.2em 0}
 .attend{margin-top:24px}
 </style>
+<style>
+button.cal-cell{cursor:pointer}
+.cal-cell.att{background:#1d2a33;box-shadow:inset 0 0 0 2px var(--accent)}
+.cal-cell.selatt{background:#2a2118}
+.cal-cell.pastc{opacity:.55}
+.cal-att{display:block;margin-top:auto;padding:0 .2em;border-radius:4px;background:var(--accent);color:#fff;font-size:.7rem;font-weight:700;text-align:center;line-height:1.55;white-space:nowrap}
+.chip.attlg{background:var(--accent);color:#fff;border-color:var(--accent)}
+.attsel{display:grid;gap:8px;margin:10px 0}
+.attsel select,.attsel input{width:100%;min-height:44px;padding:.3em .8em;font:inherit;font-size:1rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.attnew{margin:10px 0}.attnew summary{cursor:pointer;font-weight:700;min-height:36px}
+#attme{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:6px 0 10px}
+#attme p{margin:0}
+.attcard{margin-top:16px;padding:16px 18px}
+.attcard h3{font-size:1.15rem;margin-bottom:2px}
+.attcard .q{margin:14px 0 6px;font-weight:700}
+.attcard .row2{display:flex;flex-wrap:wrap;gap:8px}
+.attcard .fchip{min-height:44px}
+.attcard .tot{margin-top:10px;font-size:.92rem}
+.attcard .bulk{margin-top:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.attcard .cancel{margin-top:14px;color:#FF8A8A;border-color:#FF8A8A}
+.attbar{flex:none;display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--surface);border-top:1px solid var(--line)}
+.attbar .st{flex:1;min-width:0;font-size:.85rem;font-weight:700;line-height:1.4}
+.attbar .btn{flex:none}
+</style>
 <div class="app">
 <header class="nav">
   <div class="wrap">
-    <a class="logo" role="button" tabindex="0" data-go="home">THROB</a>
+    <a class="logo" role="button" tabindex="0" data-go="calendar">THROB</a>
     <nav class="links" aria-label="ページ内メニュー">
-      <a role="button" tabindex="0" data-go="home">次のイベント</a>
       <a role="button" tabindex="0" data-go="calendar">練習日程</a>
+      <a role="button" tabindex="0" data-go="home">次のイベント</a>
       <a role="button" tabindex="0" data-go="pass">使い放題券</a>
       <a role="button" tabindex="0" data-go="tuneup">チューンナップ</a>
       <a role="button" tabindex="0" data-go="order">アイテム注文</a>
@@ -543,6 +567,30 @@ body{background:var(--bg);color:var(--fg)}
   <div class="wrap">
     <p class="eyebrow">Calendar</p>
     <h2>練習日程</h2>
+    <div class="pass attend" id="attbox" style="margin-top:0">
+      <h3><span class="pill">出欠</span>出席の登録</h3>
+      <p class="small" id="attdemo" hidden>お試しモードです．出欠表には送られません．</p>
+      <div id="attme" hidden>
+        <p><b id="attmename"></b> さんとして入力中</p>
+        <button type="button" class="btn sm ghost" id="attchg">名前を変更</button>
+      </div>
+      <div id="attpick">
+        <p class="small">名前を選んでください（次回から覚えています）．</p>
+        <div class="attsel">
+          <select id="attorg" aria-label="所属"></select>
+          <select id="attwho" aria-label="名前"></select>
+        </div>
+        <details class="attnew"><summary>名前がない方（新規登録）</summary>
+          <div class="attsel">
+            <input id="attnn" type="text" placeholder="氏名" autocomplete="off">
+            <input id="attno" type="text" placeholder="所属" autocomplete="off">
+            <button type="button" class="btn sm solid" id="attadd">登録する</button>
+          </div>
+        </details>
+      </div>
+      <p class="small">出席する日をタップ → レンタルを選ぶ → 「保存する」．もう一度タップで取り消せます．</p>
+      <p class="small" id="atterr" style="color:var(--accent-text);font-weight:700" role="status"></p>
+    </div>
     <div class="controls">
       <div class="tabs" role="tablist" aria-label="月"></div>
     </div>
@@ -551,14 +599,16 @@ body{background:var(--bg);color:var(--fg)}
       <span class="chip camp">合宿</span>
       <span class="chip race">タイムレース</span>
       <span class="chip event">大会・出張</span>
+      <span class="chip attlg">○ 出席</span>
     </div>
     <h3 class="calhead" id="calhead"></h3>
     <div class="cal" id="cal" role="group" aria-label="月間カレンダー"></div>
+    <div id="attpanel" aria-live="polite"></div>
     <div id="cal-end"></div>
     <!-- ===== 出欠表（冬季はスプレッドシートで出欠管理します。リンクが変わったら、下の href="..." の中身だけを書き換えます） ===== -->
     <div class="pass attend">
-      <h3><span class="pill">出欠</span>出欠表（スプレッドシート）</h3>
-      <p>冬季の出欠は、スプレッドシートで管理します。参加したいところに ○ を入れてください。</p>
+      <h3><span class="pill">出欠</span>出欠表（スプレッドシート）で全体を見る</h3>
+      <p>全員の出欠や，大会の種目ごとの出欠は，スプレッドシートで確認・入力できます．</p>
       <ul class="alist small">
         <li>名前は、こちらで入れてあります。入っていない人は、ご自分で入れてください。</li>
         <li><b>1週間前までに、記入をお願いします。</b></li>
@@ -626,6 +676,7 @@ body{background:var(--bg);color:var(--fg)}
   <div class="wrap">
     <p class="eyebrow">Rental</p>
     <h2>レンタル</h2>
+    <p class="small" style="margin-bottom:12px">練習会に出席する日のレンタルは，<a role="button" tabindex="0" data-go="calendar" style="color:var(--accent-text);text-decoration:underline;cursor:pointer">練習日程</a>から出席の登録と一緒に申し込めます．</p>
     <table class="rtable">
       <tbody>
         <tr><th scope="row">クロスカントリースキー</th><td>1,000円</td></tr>
@@ -669,7 +720,12 @@ body{background:var(--bg);color:var(--fg)}
     <p class="corp">合同会社HAKUBA THROB SPORTS<br>代表 上村亮介</p>
   </div>
 </footer>
-</div></div>
+</div>
+<div class="attbar" id="attbar" hidden>
+  <span class="st" id="attst"></span>
+  <button type="button" class="btn solid" id="attsave">保存する</button>
+</div>
+</div>
 
 <script>
 (function(){
@@ -772,7 +828,7 @@ body{background:var(--bg);color:var(--fg)}
           return '<span class="ct '+e.k+(e.pl?" ln2":"")+(dup?" dup":"")+'"><span class="ctx">'+lines(e)+'</span><span class="ctc">'+(e.pl ? lines(e) : (e.k==="event"||e.k==="practice" ? esc(e.t) : KL[e.k]))+'</span></span>';
         }).join("");
         var names = evs.map(function(e){ return e.t; }).join("、");
-        html += '<button type="button" class="'+cls+'" data-d="'+d+'" aria-pressed="'+(state.day===d)+'" aria-label="'+m+'月'+d+'日 '+dow(m,d)+'曜日 '+esc(names)+'"><span class="cal-dn">'+d+'</span><span class="cal-wd">'+dow(m,d)+'</span><span class="cal-tags">'+tags+'</span></button>';
+        html += '<button type="button" class="'+cls+(window.ATT?window.ATT.cls(m,d):"")+'" data-d="'+d+'" aria-pressed="'+(state.day===d)+'" aria-label="'+m+'月'+d+'日 '+dow(m,d)+'曜日 '+esc(names)+'"><span class="cal-dn">'+d+'</span><span class="cal-wd">'+dow(m,d)+'</span><span class="cal-tags">'+tags+'</span>'+(window.ATT?window.ATT.badge(m,d):"")+'</button>';
       } else {
         html += '<div class="'+cls+'"><span class="cal-dn">'+d+'</span></div>';
       }
@@ -792,10 +848,11 @@ body{background:var(--bg);color:var(--fg)}
   });
   calEl.addEventListener("click", function(e){
     var b = e.target.closest("button[data-d]"); if (!b) return;
-    state.day = Number(b.dataset.d); render();
+    state.day = Number(b.dataset.d); if (window.ATT) window.ATT.tap(state.month, state.day); render();
     var again = calEl.querySelector('button[data-d="'+state.day+'"]'); if (again) again.focus();
   });
   render();
+  window.calRender = render; window.CALDATA = DATA;
 
   /* タイムレース リザルト
      貼り付け用の形式:
@@ -1055,6 +1112,7 @@ body{background:var(--bg);color:var(--fg)}
     PGS.forEach(function(e){e.hidden=(e.getAttribute("data-pg")!==p);});
     TABS.forEach(function(a){a.classList.toggle("on",a.getAttribute("data-go")===p);});
     document.getElementById("sc").scrollTop=0;
+    if(window.ATT)window.ATT.sync();
   }
   function go(e){
     var a=e.target&&e.target.closest?e.target.closest("[data-go]"):null;
@@ -1064,7 +1122,296 @@ body{background:var(--bg);color:var(--fg)}
   }
   document.addEventListener("click",go);
   document.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" ")go(e);});
-  show("home");
+  show("calendar");
 })();
+</script>
+<script>
+/* ===== 出席の登録（練習日程のカレンダーをタップして出席→レンタル→保存） =====
+   ATT_API に，Apps Script のウェブアプリURL（…/exec で終わるもの）を貼り付けます．
+   空のままだと「お試しモード」になり，出欠表には送られず，この端末の中だけに保存されます． */
+(function(){
+  var ATT_API="";
+  var ATT_KEY="throb2026";
+  var SHEET_URL="https://docs.google.com/spreadsheets/d/1xHj-zx9s1kfYgonnvVROUBx84AhjhygRerfnQqVMgFE/edit?usp=drivesdk";
+  var RENT=[["クロスカントリースキー",1000],["ローラースキー",1000],["ストック",500],["ブーツ",500],["スキーセット",1500]];
+  var DOWN=["日","月","火","水","木","金","土"];
+  var ME=null,MEMBERS=[],A={},SNAP="{}",SEL=null,busy=false,flashT=null;
+
+  function $(id){return document.getElementById(id);}
+  function mk(tag,text,parent,cls){var e=document.createElement(tag);if(text!=null&&text!=="")e.textContent=text;if(cls)e.className=cls;if(parent)parent.appendChild(e);return e;}
+  function lsGet(k){try{var v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch(e){return null;}}
+  function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+  function lsDel(k){try{localStorage.removeItem(k);}catch(e){}}
+
+  /* 日付まわり（4月より前は2027年，8月以降は2026年） */
+  function dateOf(m,d){return new Date(m<=3?2027:2026,m-1,d);}
+  function today0(){var n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate());}
+  function keyOf(m,d){return m+"/"+d;}
+  function parse(k){var p=k.split("/");return [Number(p[0]),Number(p[1])];}
+  function label(m,d){return m+"/"+d+"（"+DOWN[dateOf(m,d).getDay()]+"）";}
+  function isPast(m,d){return dateOf(m,d)<today0();}
+  function rows(){return window.CALDATA||[];}
+  function dayRows(m,d){return rows().filter(function(r){return r[0]===m&&r[1]<=d&&d<=r[2];});}
+  /* 大会（kind=event）以外＝出席の登録ができる予定 */
+  function actRows(m,d){return dayRows(m,d).filter(function(r){return r[3]!=="event";});}
+  function valid(k){var p=parse(k);return actRows(p[0],p[1]).length>0;}
+
+  /* 通信 */
+  function demoApi(action,p){
+    return new Promise(function(res){
+      var st=lsGet("throb_att_demo")||{members:[{row:7,name:"サンプル太郎",org:"一橋大学"},{row:8,name:"サンプル花子",org:"信州大学"}],data:{}};
+      var out={ok:true},d=st.data[p.row]||{dates:[],rentals:{}};
+      if(action==="members"){out.members=st.members;}
+      else if(action==="mine"){out.dates=d.dates;out.rentals=d.rentals;}
+      else if(action==="save"){
+        p.changes.forEach(function(c){
+          var i=d.dates.indexOf(c.date);
+          if(c.on){if(i<0)d.dates.push(c.date);if(c.rent.length)d.rentals[c.date]=c.rent;else delete d.rentals[c.date];}
+          else{if(i>=0)d.dates.splice(i,1);delete d.rentals[c.date];}
+        });
+        st.data[p.row]=d;out.saved=p.changes.length;out.warn=[];
+      }
+      else if(action==="addMember"){var m={row:100+st.members.length,name:p.name,org:p.org};st.members.push(m);out.member=m;}
+      lsSet("throb_att_demo",st);
+      setTimeout(function(){res(out);},150);
+    });
+  }
+  function api(action,p,post){
+    p=p||{};
+    if(!ATT_API)return demoApi(action,p);
+    var ctl=new AbortController(),tm=setTimeout(function(){ctl.abort();},25000),req;
+    if(post){
+      req=fetch(ATT_API,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({key:ATT_KEY,action:action},p)),signal:ctl.signal});
+    }else{
+      var q="?action="+action+"&key="+encodeURIComponent(ATT_KEY);
+      Object.keys(p).forEach(function(k){q+="&"+k+"="+encodeURIComponent(p[k]);});
+      req=fetch(ATT_API+q,{signal:ctl.signal});
+    }
+    return req.then(function(r){clearTimeout(tm);return r.json();})
+      .then(function(j){if(!j||!j.ok)throw new Error((j&&j.error)||"エラーが発生しました．");return j;})
+      .catch(function(e){
+        clearTimeout(tm);
+        throw new Error(e.name==="AbortError"?"通信がタイムアウトしました．もう一度お試しください．":(e instanceof TypeError||e.name==="SyntaxError")?"通信に失敗しました．電波の良い場所でもう一度お試しください．":e.message);
+      });
+  }
+
+  /* 状態 */
+  function orderSet(arr){return RENT.map(function(x){return x[0];}).filter(function(n){return arr.indexOf(n)>=0;});}
+  function stateStr(){var o={};Object.keys(A).sort().forEach(function(k){o[k]={on:A[k].rent.on,set:A[k].rent.set};});return JSON.stringify(o);}
+  function dirty(){return stateStr()!==SNAP;}
+  function changes(){
+    var old=JSON.parse(SNAP),cur=JSON.parse(stateStr()),keys={},out=[];
+    Object.keys(old).concat(Object.keys(cur)).forEach(function(k){keys[k]=1;});
+    Object.keys(keys).forEach(function(k){
+      if(JSON.stringify(old[k])===JSON.stringify(cur[k]))return;
+      var p=parse(k);if(isPast(p[0],p[1]))return;
+      out.push({date:k,on:!!cur[k],rent:cur[k]&&cur[k].on?cur[k].set:[]});
+    });
+    return out;
+  }
+  function summary(){
+    var ks=Object.keys(A).filter(valid);
+    var r=ks.filter(function(k){return A[k].rent.on&&A[k].rent.set.length;}).length;
+    return "出席 "+ks.length+"日"+(r?"・レンタル "+r+"日":"");
+  }
+
+  /* 表示 */
+  function setErr(t){$("atterr").textContent=t||"";}
+  function flash(msg){$("attst").textContent=msg;clearTimeout(flashT);flashT=setTimeout(syncBar,4000);}
+  function syncBar(){
+    var bar=$("attbar"),cal=$("calendar");
+    var on=!!ME&&!!cal&&!cal.hidden;
+    bar.hidden=!on;
+    if(on)$("attst").textContent=summary()+(dirty()?"（未保存）":"");
+  }
+  function redrawCal(){if(window.calRender)window.calRender();}
+  function refresh(){renderPanel();redrawCal();syncBar();}
+  function focusPanel(){var p=$("attpanel");if(p&&p.scrollIntoView)p.scrollIntoView({block:"nearest"});}
+  function orgOf(m){return m.org||"所属なし";}
+
+  function fillNames(){
+    var sw=$("attwho"),o=$("attorg").value;
+    sw.textContent="";
+    mk("option",MEMBERS.length?"名前を選ぶ":"名簿を読み込み中…",sw).value="";
+    MEMBERS.forEach(function(m,i){
+      if(o&&orgOf(m)!==o)return;
+      mk("option",m.name+(m.org&&!o?"（"+m.org+"）":""),sw).value=String(i);
+    });
+  }
+  function renderPicker(){
+    $("attdemo").hidden=!!ATT_API;
+    if(ME){
+      $("attpick").hidden=true;$("attme").hidden=false;
+      $("attmename").textContent=ME.name+(ME.org?"（"+ME.org+"）":"");
+      return;
+    }
+    $("attpick").hidden=false;$("attme").hidden=true;
+    var so=$("attorg"),cur=so.value,orgs=[];
+    MEMBERS.forEach(function(m){var o=orgOf(m);if(orgs.indexOf(o)<0)orgs.push(o);});
+    orgs.sort(function(a,b){return a.localeCompare(b,"ja");});
+    so.textContent="";
+    mk("option","所属で絞り込み（任意）",so).value="";
+    orgs.forEach(function(o){mk("option",o,so).value=o;});
+    so.value=orgs.indexOf(cur)>=0?cur:"";
+    fillNames();
+  }
+
+  function renderPanel(){
+    var P=$("attpanel");P.textContent="";
+    if(!SEL)return;
+    var p=parse(SEL),m=p[0],d=p[1];
+    var card=mk("div","",P,"card attcard");
+    mk("h3",label(m,d),card);
+    var names=[];
+    dayRows(m,d).forEach(function(r){if(names.indexOf(r[4])<0)names.push(r[4]);});
+    mk("p",names.join("／"),card,"small");
+
+    if(!actRows(m,d).length){
+      mk("p","大会の日です．種目ごとの出欠は，出欠表から入力してください．",card).style.marginTop="10px";
+      var l=mk("a","出欠表を開く",card,"btn sm solid");
+      l.href=SHEET_URL;l.target="_blank";l.rel="noopener";l.style.marginTop="10px";
+      return;
+    }
+    var a=A[SEL];if(!a)return;
+    mk("p","出席します（「保存する」で確定）．",card).style.marginTop="8px";
+    if((dateOf(m,d)-today0())/864e5<7)mk("p","1週間を切っています．直前の変更は，スタッフにも連絡してください．",card,"small");
+
+    mk("p","レンタルを使いますか？",card,"q");
+    var yn=mk("div","",card,"row2");
+    [["なし",false],["あり",true]].forEach(function(o){
+      var b=mk("button",o[0],yn,"fchip");b.type="button";
+      b.setAttribute("aria-pressed",String(a.rent.on===o[1]));
+      b.onclick=function(){a.rent.on=o[1];if(!o[1])a.rent.set=[];refresh();};
+    });
+    if(a.rent.on){
+      mk("p","借りるものを選んでください（複数可）",card,"q");
+      var ch=mk("div","",card,"row2"),sum=0;
+      RENT.forEach(function(it){
+        var has=a.rent.set.indexOf(it[0])>=0;
+        if(has)sum+=it[1];
+        var b=mk("button",it[0]+" "+it[1].toLocaleString("ja-JP")+"円",ch,"fchip");b.type="button";
+        b.setAttribute("aria-pressed",String(has));
+        b.onclick=function(){
+          a.rent.set=orderSet(has?a.rent.set.filter(function(n){return n!==it[0];}):a.rent.set.concat(it[0]));
+          refresh();
+        };
+      });
+      mk("p",a.rent.set.length?"レンタル料金の目安："+sum.toLocaleString("ja-JP")+"円（割引前）":"借りるものを1つ以上選んでください．",card,"tot small");
+    }
+
+    var bulk=mk("div","",card,"bulk");
+    actRows(m,d).filter(function(r){return r[2]>r[1];}).forEach(function(r){
+      var b=mk("button","「"+r[4]+"」の全日程（"+m+"/"+r[1]+"〜"+m+"/"+r[2]+"）に同じ設定で出席",bulk,"btn sm ghost");
+      b.type="button";
+      b.onclick=function(){
+        for(var x=r[1];x<=r[2];x++){
+          if(isPast(m,x)||!actRows(m,x).length)continue;
+          A[keyOf(m,x)]={rent:{on:a.rent.on,set:a.rent.set.slice()}};
+        }
+        refresh();
+      };
+    });
+    var c=mk("button","この日の出席を取り消す",card,"btn sm ghost cancel");c.type="button";
+    c.onclick=function(){delete A[SEL];SEL=null;refresh();};
+  }
+
+  /* カレンダーから呼ばれる */
+  function tap(m,d){
+    setErr("");
+    if(!ME){setErr("先に，名前を選んでください．");$("attbox").scrollIntoView({block:"nearest"});return;}
+    if(isPast(m,d)){flash("過ぎた日は変更できません．");return;}
+    var k=keyOf(m,d);
+    if(!actRows(m,d).length){SEL=k;renderPanel();focusPanel();return;}
+    if(!A[k]){A[k]={rent:{on:false,set:[]}};SEL=k;}
+    else if(SEL!==k){SEL=k;}
+    else{delete A[k];SEL=null;}
+    renderPanel();syncBar();
+    if(SEL)focusPanel();
+  }
+  function cls(m,d){
+    var k=keyOf(m,d),s="";
+    if(A[k])s+=" att";
+    if(SEL===k)s+=" selatt";
+    if(isPast(m,d))s+=" pastc";
+    return s;
+  }
+  function badge(m,d){
+    var a=A[keyOf(m,d)];
+    return a?'<span class="cal-att">'+(a.rent.on&&a.rent.set.length?"○貸":"○出席")+'</span>':"";
+  }
+
+  /* 名前の選択・登録 */
+  function loadMine(){
+    var who=ME;
+    setErr("");flash("読み込み中…");
+    api("mine",{row:who.row,name:who.name}).then(function(r){
+      if(ME!==who)return;
+      A={};
+      (r.dates||[]).forEach(function(k){
+        var it=(r.rentals&&r.rentals[k])||[];
+        A[k]={rent:{on:it.length>0,set:orderSet(it)}};
+      });
+      SNAP=stateStr();SEL=null;refresh();
+    }).catch(function(e){if(ME!==who)return;setErr(e.message);syncBar();});
+  }
+  function chooseMember(m){
+    ME={row:m.row,name:m.name,org:m.org||""};
+    lsSet("throb_att_me",ME);
+    A={};SNAP="{}";SEL=null;
+    renderPicker();refresh();loadMine();
+  }
+  $("attorg").onchange=fillNames;
+  $("attwho").onchange=function(){if(this.value==="")return;chooseMember(MEMBERS[Number(this.value)]);};
+  $("attchg").onclick=function(){
+    if(dirty()&&!window.confirm("保存していない変更があります．破棄して名前を変更しますか？"))return;
+    ME=null;lsDel("throb_att_me");A={};SNAP="{}";SEL=null;
+    renderPicker();refresh();
+  };
+  $("attadd").onclick=function(){
+    var n=$("attnn").value.trim(),o=$("attno").value.trim();
+    if(!n){setErr("氏名を入力してください．");$("attnn").focus();return;}
+    setErr("");
+    api("addMember",{name:n,org:o},true).then(function(r){
+      var m=r.member;
+      if(!MEMBERS.some(function(x){return x.row===m.row;}))MEMBERS.push(m);
+      $("attnn").value="";$("attno").value="";
+      chooseMember(m);
+    }).catch(function(e){setErr(e.message);});
+  };
+
+  /* 保存 */
+  $("attsave").onclick=function(){
+    if(!ME||busy)return;
+    var bad=Object.keys(A).filter(function(k){return A[k].rent.on&&!A[k].rent.set.length;});
+    if(bad.length){
+      var p=parse(bad[0]);SEL=bad[0];refresh();focusPanel();
+      flash(label(p[0],p[1])+"は，借りるものを選んでください．");
+      return;
+    }
+    var ch=changes();
+    if(!ch.length){flash("変更はありません．");return;}
+    busy=true;setErr("");flash("保存中…");
+    api("save",{row:ME.row,name:ME.name,changes:ch},true).then(function(r){
+      busy=false;SNAP=stateStr();
+      flash("保存しました．"+summary());
+      if(r.warn&&r.warn.length)setErr("出欠表に列がない日があります："+r.warn.join("，"));
+    }).catch(function(e){busy=false;setErr(e.message);syncBar();});
+  };
+
+  window.ATT={tap:tap,cls:cls,badge:badge,sync:syncBar};
+
+  /* 起動 */
+  renderPicker();
+  api("members").then(function(r){
+    MEMBERS=r.members||[];
+    var saved=lsGet("throb_att_me");
+    var hit=saved&&MEMBERS.filter(function(m){return m.row===saved.row&&m.name===saved.name;})[0];
+    if(hit){ME={row:hit.row,name:hit.name,org:hit.org||""};renderPicker();loadMine();}
+    else{if(saved)lsDel("throb_att_me");renderPicker();}
+  }).catch(function(e){setErr("名簿を読み込めませんでした．"+e.message);});
+  redrawCal();
+  syncBar();
+})();
+
 </script>
 </body></html>
