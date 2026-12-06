@@ -1179,6 +1179,10 @@ button.cal-cell{cursor:pointer}
   function valid(k){var p=parse(k);return actRows(p[0],p[1]).length>0;}
   function sportMark(sp){return sp==="ジャンプ"?"ジ":"ク";}
 
+  /* Apps Script が古いままのとき（保存したつもりで反映されない原因）を知らせる */
+  var OLD_MSG="Apps Script が古いままです．最新の Code.gs に貼り替えて，新しいバージョンで再デプロイしてください．";
+  function verOk(r){return !ATT_API||r.ver===3;}
+
   /* 通信 */
   function demoApi(action,p){
     return new Promise(function(res){
@@ -1244,6 +1248,7 @@ button.cal-cell{cursor:pointer}
     saving=true;syncBar();
     api("save",{row:ME.row,name:ME.name,changes:ch},true).then(function(r){
       saving=false;
+      if(!verOk(r)){failed=true;ch.forEach(function(c){pending[c.date]=true;});setErr(OLD_MSG);syncBar();return;}
       if(r.warn&&r.warn.length)setErr("出欠表に列がない日があります："+r.warn.join("，"));
       pump();syncBar();
     }).catch(function(e){
@@ -1414,6 +1419,7 @@ button.cal-cell{cursor:pointer}
     setErr("");flash("読み込み中…");
     api("mine",{row:who.row,name:who.name}).then(function(r){
       if(ME!==who)return;
+      if(!verOk(r)){setErr(OLD_MSG);syncBar();return;}
       A={};
       Object.keys(r.dates||{}).forEach(function(k){
         var p=parse(k),sp=(r.dates[k]||[]).filter(function(x){return optsOf(p[0],p[1]).some(function(o){return o.sport===x;});});
@@ -1462,6 +1468,7 @@ button.cal-cell{cursor:pointer}
   renderPicker();
   api("members").then(function(r){
     MEMBERS=r.members||[];
+    if(!verOk(r))setErr(OLD_MSG);
     lsDel("throb_att_me");
     renderPicker();
   }).catch(function(e){setErr("名簿を読み込めませんでした．"+e.message);});
