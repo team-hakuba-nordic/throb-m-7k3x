@@ -498,6 +498,9 @@ button.cal-cell{cursor:pointer}
 .attcard .tot{margin-top:10px;font-size:.92rem}
 .attcard .bulk{margin-top:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .attcard .cancel{margin-top:14px;color:#FF8A8A;border-color:#FF8A8A}
+.szrow{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:.9rem;font-weight:700}
+.szrow span:first-child{flex:1;min-width:0}
+.szrow input{flex:none;width:6.5em;min-height:44px;padding:.3em .6em;font:inherit;font-size:1rem;text-align:right;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px}
 .attbar{flex:none;display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--surface);border-top:1px solid var(--line)}
 .attbar .st{flex:1;min-width:0;font-size:.85rem;font-weight:700;line-height:1.4}
 .attbar .btn{flex:none}
@@ -1121,6 +1124,7 @@ button.cal-cell{cursor:pointer}
   var ATT_API="";
   var ATT_KEY="throb2026";
   var SHEET_URL="https://docs.google.com/spreadsheets/d/1xHj-zx9s1kfYgonnvVROUBx84AhjhygRerfnQqVMgFE/edit?usp=drivesdk";
+  var SIZED=["クロスカントリースキー","ストック","ブーツ"];
   var RENT=[["クロスカントリースキー",1000],["ローラースキー",1000],["ストック",500],["ブーツ",500],["スキーセット",1500]];
   var DOWN=["日","月","火","水","木","金","土"];
   var ME=null,MEMBERS=[],A={},SEL=null,flashT=null;
@@ -1200,7 +1204,7 @@ button.cal-cell{cursor:pointer}
     if(!keys.length)return;
     var ch=keys.filter(function(k){var p=parse(k);return !isPast(p[0],p[1]);}).map(function(k){
       var a=A[k];
-      return {date:k,on:!!a,rent:a&&a.rent.on?a.rent.set:[]};
+      return {date:k,on:!!a,rent:a&&a.rent.on?a.rent.set.map(function(n){return {n:n,s:a.rent.size[n]||""};}):[]};
     });
     pending={};
     if(!ch.length){syncBar();return;}
@@ -1285,7 +1289,7 @@ button.cal-cell{cursor:pointer}
       b.setAttribute("aria-pressed",String(a.rent.on===o[1]));
       b.onclick=function(){
         if(a.rent.on===o[1])return;
-        a.rent.on=o[1];if(!o[1])a.rent.set=[];
+        a.rent.on=o[1];if(!o[1]){a.rent.set=[];a.rent.size={};}
         refresh();queueSave(k);
       };
     });
@@ -1297,8 +1301,26 @@ button.cal-cell{cursor:pointer}
         b.setAttribute("aria-pressed",String(has));
         b.onclick=function(){
           a.rent.set=orderSet(has?a.rent.set.filter(function(n){return n!==it[0];}):a.rent.set.concat(it[0]));
+          if(has)delete a.rent.size[it[0]];
           refresh();queueSave(k);
         };
+      });
+      a.rent.set.filter(function(n){return SIZED.indexOf(n)>=0;}).forEach(function(n){
+        var row=mk("div","",card,"szrow");
+        mk("span",n,row);
+        var inp=mk("input","",row);
+        inp.type="text";inp.inputMode="decimal";inp.maxLength=6;inp.placeholder="サイズ";
+        inp.value=a.rent.size[n]||"";
+        inp.setAttribute("aria-label",n+"のサイズ（cm）");
+        mk("span","cm",row);
+        var t=null;
+        inp.oninput=function(){
+          var v=inp.value.replace(/[０-９．]/g,function(c){return c==="．"?".":String.fromCharCode(c.charCodeAt(0)-0xFEE0);}).replace(/[^0-9.]/g,"");
+          if(v!==inp.value)inp.value=v;
+          a.rent.size[n]=v;
+          clearTimeout(t);t=setTimeout(function(){t=null;queueSave(k);},800);
+        };
+        inp.onblur=function(){if(t){clearTimeout(t);t=null;queueSave(k);}};
       });
     }
   }
@@ -1310,7 +1332,7 @@ button.cal-cell{cursor:pointer}
     if(isPast(m,d)){flash("過ぎた日は変更できません．");return;}
     var k=keyOf(m,d);
     if(!actRows(m,d).length){SEL=k;renderPanel();focusPanel();return;}
-    if(!A[k]){A[k]={rent:{on:false,set:[]}};SEL=k;queueSave(k);}
+    if(!A[k]){A[k]={rent:{on:false,set:[],size:{}}};SEL=k;queueSave(k);}
     else if(SEL!==k){SEL=k;}
     else{delete A[k];SEL=null;queueSave(k);}
     renderPanel();syncBar();
@@ -1336,8 +1358,9 @@ button.cal-cell{cursor:pointer}
       if(ME!==who)return;
       A={};
       (r.dates||[]).forEach(function(k){
-        var it=(r.rentals&&r.rentals[k])||[];
-        A[k]={rent:{on:it.length>0,set:orderSet(it)}};
+        var it=(r.rentals&&r.rentals[k])||[],names=[],size={};
+        it.forEach(function(x){var n=typeof x==="string"?x:x.n;names.push(n);if(x&&x.s)size[n]=String(x.s);});
+        A[k]={rent:{on:names.length>0,set:orderSet(names),size:size}};
       });
       SEL=null;refresh();
     }).catch(function(e){if(ME!==who)return;setErr(e.message);syncBar();});
