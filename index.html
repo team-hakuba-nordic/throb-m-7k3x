@@ -483,6 +483,8 @@ button.cal-cell{cursor:pointer}
 .cal-cell.att{background:#1d2a33;box-shadow:inset 0 0 0 2px var(--accent)}
 .cal-cell.selatt{background:#2a2118}
 .cal-cell.pastc{opacity:.55}
+.cal-cell.nosel{cursor:default}
+.cal-cell.nosel .cal-dn{opacity:.7}
 .cal-att{display:block;margin-top:auto;padding:0 .2em;border-radius:4px;background:var(--accent);color:#fff;font-size:.7rem;font-weight:700;text-align:center;line-height:1.55;white-space:nowrap}
 .chip.attlg{background:var(--accent);color:#fff;border-color:var(--accent)}
 .attsel{display:grid;gap:8px;margin:10px 0}
@@ -510,7 +512,7 @@ button.cal-cell{cursor:pointer}
   <div class="wrap">
     <a class="logo" role="button" tabindex="0" data-go="calendar">THROB</a>
     <nav class="links" aria-label="ページ内メニュー">
-      <a role="button" tabindex="0" data-go="calendar">練習日程</a>
+      <a role="button" tabindex="0" data-go="calendar">練習・出席確認</a>
       <a role="button" tabindex="0" data-go="home">次のイベント</a>
       <a role="button" tabindex="0" data-go="pass">使い放題券</a>
       <a role="button" tabindex="0" data-go="tuneup">チューンナップ</a>
@@ -569,7 +571,7 @@ button.cal-cell{cursor:pointer}
 <section class="sec" id="calendar" data-pg="calendar">
   <div class="wrap">
     <p class="eyebrow">Calendar</p>
-    <h2>練習日程</h2>
+    <h2>練習日程・出席確認</h2>
     <div class="pass attend" id="attbox" style="margin-top:0">
       <h3><span class="pill">出欠</span>出席の登録</h3>
       <p class="small" id="attdemo" hidden>お試しモードです．出欠表には送られません．</p>
@@ -667,7 +669,7 @@ button.cal-cell{cursor:pointer}
   <div class="wrap">
     <p class="eyebrow">Rental</p>
     <h2>レンタル</h2>
-    <p class="small" style="margin-bottom:12px">練習会に出席する日のレンタルは，<a role="button" tabindex="0" data-go="calendar" style="color:var(--accent-text);text-decoration:underline;cursor:pointer">練習日程</a>から出席の登録と一緒に申し込めます．</p>
+    <p class="small" style="margin-bottom:12px">練習会・合宿に出席する日のレンタルは，<a role="button" tabindex="0" data-go="calendar" style="color:var(--accent-text);text-decoration:underline;cursor:pointer">練習日程・出席確認</a>から出席の登録と一緒に申し込めます．</p>
     <table class="rtable">
       <tbody>
         <tr><th scope="row">クロスカントリースキー</th><td>1,000円</td></tr>
@@ -1123,8 +1125,25 @@ button.cal-cell{cursor:pointer}
 (function(){
   var ATT_API="";
   var ATT_KEY="throb2026";
-  var SHEET_URL="https://docs.google.com/spreadsheets/d/1xHj-zx9s1kfYgonnvVROUBx84AhjhygRerfnQqVMgFE/edit?usp=drivesdk";
-  var SIZED=["クロスカントリースキー","ストック","ブーツ"];
+    var SIZED=["クロスカントリースキー","ストック","ブーツ"];
+  var SETP=["クロスカントリースキー","ストック","ブーツ"];   /* スキーセットに含まれるもの */
+  var SETL={"クロスカントリースキー":"スキー","ストック":"ストック","ブーツ":"ブーツ"};
+  function sizeKeys(set){
+    var o=[];
+    set.forEach(function(n){
+      if(SIZED.indexOf(n)>=0)o.push({key:n,label:n});
+      if(n==="スキーセット")SETP.forEach(function(x){o.push({key:"セット"+x,label:"スキーセット："+SETL[x]});});
+    });
+    return o;
+  }
+  function rentOut(a){
+    var out=[];
+    a.rent.set.forEach(function(n){
+      if(n==="スキーセット")SETP.forEach(function(x){out.push({n:x,s:a.rent.size["セット"+x]||"",set:1});});
+      else out.push({n:n,s:a.rent.size[n]||""});
+    });
+    return out;
+  }
   var RENT=[["クロスカントリースキー",1000],["ローラースキー",1000],["ストック",500],["ブーツ",500],["スキーセット",1500]];
   var DOWN=["日","月","火","水","木","金","土"];
   var ME=null,MEMBERS=[],A={},SEL=null,flashT=null;
@@ -1144,22 +1163,34 @@ button.cal-cell{cursor:pointer}
   function isPast(m,d){return dateOf(m,d)<today0();}
   function rows(){return window.CALDATA||[];}
   function dayRows(m,d){return rows().filter(function(r){return r[0]===m&&r[1]<=d&&d<=r[2];});}
-  /* 大会（kind=event）以外＝出席の登録ができる予定 */
-  function actRows(m,d){return dayRows(m,d).filter(function(r){return r[3]!=="event";});}
+  /* 合宿・練習会（practice / camp）だけ出席の登録ができる．大会・出張・レースは選べない */
+  function actRows(m,d){return dayRows(m,d).filter(function(r){return r[3]==="practice"||r[3]==="camp";});}
+  /* その日に選べる種目（クロス／ジャンプ） */
+  function optsOf(m,d){
+    var o=[];
+    actRows(m,d).forEach(function(r){
+      var sp=r[6]||"クロス";
+      var f=o.filter(function(x){return x.sport===sp;})[0];
+      if(f){if(f.name.indexOf(r[4])<0)f.name+="／"+r[4];}
+      else o.push({sport:sp,name:r[4]});
+    });
+    return o;
+  }
   function valid(k){var p=parse(k);return actRows(p[0],p[1]).length>0;}
+  function sportMark(sp){return sp==="ジャンプ"?"ジ":"ク";}
 
   /* 通信 */
   function demoApi(action,p){
     return new Promise(function(res){
       var st=lsGet("throb_att_demo")||{members:[{row:7,name:"サンプル太郎",org:"一橋大学"},{row:8,name:"サンプル花子",org:"信州大学"}],data:{}};
-      var out={ok:true},d=st.data[p.row]||{dates:[],rentals:{}};
+      var out={ok:true},d=st.data[p.row]||{dates:{},rentals:{}};
+      if(Array.isArray(d.dates))d.dates={};
       if(action==="members"){out.members=st.members;}
       else if(action==="mine"){out.dates=d.dates;out.rentals=d.rentals;}
       else if(action==="save"){
         p.changes.forEach(function(c){
-          var i=d.dates.indexOf(c.date);
-          if(c.on){if(i<0)d.dates.push(c.date);if(c.rent.length)d.rentals[c.date]=c.rent;else delete d.rentals[c.date];}
-          else{if(i>=0)d.dates.splice(i,1);delete d.rentals[c.date];}
+          if(c.sports.length){d.dates[c.date]=c.sports;if(c.rent.length)d.rentals[c.date]=c.rent;else delete d.rentals[c.date];}
+          else{delete d.dates[c.date];delete d.rentals[c.date];}
         });
         st.data[p.row]=d;out.saved=p.changes.length;out.warn=[];
       }
@@ -1190,7 +1221,7 @@ button.cal-cell{cursor:pointer}
   /* 状態 */
   function orderSet(arr){return RENT.map(function(x){return x[0];}).filter(function(n){return arr.indexOf(n)>=0;});}
   function summary(){
-    var ks=Object.keys(A).filter(valid);
+    var ks=Object.keys(A).filter(function(k){return valid(k)&&A[k].sports.length;});
     var r=ks.filter(function(k){return A[k].rent.on&&A[k].rent.set.length;}).length;
     return "出席 "+ks.length+"日"+(r?"・レンタル "+r+"日":"");
   }
@@ -1204,7 +1235,9 @@ button.cal-cell{cursor:pointer}
     if(!keys.length)return;
     var ch=keys.filter(function(k){var p=parse(k);return !isPast(p[0],p[1]);}).map(function(k){
       var a=A[k];
-      return {date:k,on:!!a,rent:a&&a.rent.on?a.rent.set.map(function(n){return {n:n,s:a.rent.size[n]||""};}):[]};
+      var p=parse(k);
+      return {date:k,options:optsOf(p[0],p[1]).map(function(o){return o.sport;}),sports:a?a.sports.slice():[],
+        rent:a&&a.rent.on?rentOut(a):[]};
     });
     pending={};
     if(!ch.length){syncBar();return;}
@@ -1268,19 +1301,31 @@ button.cal-cell{cursor:pointer}
     var P=$("attpanel");P.textContent="";
     if(!SEL)return;
     var p=parse(SEL),m=p[0],d=p[1],k=SEL;
+    var opts=optsOf(m,d);
+    if(!opts.length)return;
     var card=mk("div","",P,"card attcard");
     mk("h3",label(m,d),card);
-    var names=[];
-    dayRows(m,d).forEach(function(r){if(names.indexOf(r[4])<0)names.push(r[4]);});
-    mk("p",names.join("／"),card,"small");
-
-    if(!actRows(m,d).length){
-      mk("p","大会の日です．種目ごとの出欠は，出欠表から入力してください．",card).style.marginTop="10px";
-      var l=mk("a","出欠表を開く",card,"btn sm solid");
-      l.href=SHEET_URL;l.target="_blank";l.rel="noopener";l.style.marginTop="10px";
-      return;
+    var a=A[k];
+    if(opts.length>1){
+      mk("p","どちらに出席しますか？",card,"q");
+      var sr=mk("div","",card,"row2");
+      opts.forEach(function(o){
+        var on=!!a&&a.sports.indexOf(o.sport)>=0;
+        var b=mk("button",o.name,sr,"fchip");b.type="button";
+        b.setAttribute("aria-pressed",String(on));
+        b.onclick=function(){
+          if(on){delete A[k];}
+          else{
+            if(!A[k])A[k]={sports:[],rent:{on:false,set:[],size:{}}};
+            A[k].sports=[o.sport];
+          }
+          refresh();queueSave(k);
+        };
+      });
+    }else{
+      mk("p",opts[0].name,card,"small");
     }
-    var a=A[k];if(!a)return;
+    if(!a||!a.sports.length)return;
 
     mk("p","レンタルを使いますか？",card,"q");
     var yn=mk("div","",card,"row2");
@@ -1301,17 +1346,18 @@ button.cal-cell{cursor:pointer}
         b.setAttribute("aria-pressed",String(has));
         b.onclick=function(){
           a.rent.set=orderSet(has?a.rent.set.filter(function(n){return n!==it[0];}):a.rent.set.concat(it[0]));
-          if(has)delete a.rent.size[it[0]];
+          if(has){delete a.rent.size[it[0]];if(it[0]==="スキーセット")SETP.forEach(function(x){delete a.rent.size["セット"+x];});}
           refresh();queueSave(k);
         };
       });
-      a.rent.set.filter(function(n){return SIZED.indexOf(n)>=0;}).forEach(function(n){
+      sizeKeys(a.rent.set).forEach(function(sk){
+        var n=sk.key;
         var row=mk("div","",card,"szrow");
-        mk("span",n,row);
+        mk("span",sk.label,row);
         var inp=mk("input","",row);
         inp.type="text";inp.inputMode="decimal";inp.maxLength=6;inp.placeholder="サイズ";
         inp.value=a.rent.size[n]||"";
-        inp.setAttribute("aria-label",n+"のサイズ（cm）");
+        inp.setAttribute("aria-label",sk.label+"のサイズ（cm）");
         mk("span","cm",row);
         var t=null;
         inp.oninput=function(){
@@ -1328,26 +1374,38 @@ button.cal-cell{cursor:pointer}
   /* カレンダーから呼ばれる */
   function tap(m,d){
     setErr("");
+    var opts=optsOf(m,d);
+    if(!opts.length){SEL=null;renderPanel();flash("大会・出張の日は選べません．");return;}
     if(!ME){setErr("先に，名前を選んでください．");$("attbox").scrollIntoView({block:"nearest"});return;}
     if(isPast(m,d)){flash("過ぎた日は変更できません．");return;}
     var k=keyOf(m,d);
-    if(!actRows(m,d).length){SEL=k;renderPanel();focusPanel();return;}
-    if(!A[k]){A[k]={rent:{on:false,set:[],size:{}}};SEL=k;queueSave(k);}
-    else if(SEL!==k){SEL=k;}
-    else{delete A[k];SEL=null;queueSave(k);}
+    if(opts.length===1){
+      if(!A[k]){A[k]={sports:[opts[0].sport],rent:{on:false,set:[],size:{}}};SEL=k;queueSave(k);}
+      else if(SEL!==k){SEL=k;}
+      else{delete A[k];SEL=null;queueSave(k);}
+    }else{
+      /* クロス・ジャンプ両方ある日：選ぶまで出席にはしない．出席済みの日をもう一度タップで取り消し */
+      if(SEL!==k){SEL=k;}
+      else if(A[k]){delete A[k];SEL=null;queueSave(k);}
+      else{SEL=null;}
+    }
     renderPanel();syncBar();
     if(SEL)focusPanel();
   }
   function cls(m,d){
     var k=keyOf(m,d),s="";
-    if(A[k])s+=" att";
+    if(!actRows(m,d).length)s+=" nosel";
+    if(A[k]&&A[k].sports.length)s+=" att";
     if(SEL===k)s+=" selatt";
     if(isPast(m,d))s+=" pastc";
     return s;
   }
   function badge(m,d){
     var a=A[keyOf(m,d)];
-    return a?'<span class="cal-att">'+(a.rent.on&&a.rent.set.length?"○貸":"○出席")+'</span>':"";
+    if(!a||!a.sports.length)return "";
+    var multi=optsOf(m,d).length>1;
+    var t="○"+(multi?sportMark(a.sports[0]):"出席")+(a.rent.on&&a.rent.set.length?"貸":"");
+    return '<span class="cal-att">'+t+'</span>';
   }
 
   /* 名前の選択・登録 */
@@ -1357,10 +1415,15 @@ button.cal-cell{cursor:pointer}
     api("mine",{row:who.row,name:who.name}).then(function(r){
       if(ME!==who)return;
       A={};
-      (r.dates||[]).forEach(function(k){
+      Object.keys(r.dates||{}).forEach(function(k){
+        var p=parse(k),sp=(r.dates[k]||[]).filter(function(x){return optsOf(p[0],p[1]).some(function(o){return o.sport===x;});});
+        if(!sp.length)return;
         var it=(r.rentals&&r.rentals[k])||[],names=[],size={};
-        it.forEach(function(x){var n=typeof x==="string"?x:x.n;names.push(n);if(x&&x.s)size[n]=String(x.s);});
-        A[k]={rent:{on:names.length>0,set:orderSet(names),size:size}};
+        it.forEach(function(x){
+          var n=typeof x==="string"?x:x.n;
+          if(x&&x.set){if(names.indexOf("スキーセット")<0)names.push("スキーセット");if(x.s)size["セット"+n]=String(x.s);return;}
+          names.push(n);if(x&&x.s)size[n]=String(x.s);});
+        A[k]={sports:sp,rent:{on:names.length>0,set:orderSet(names),size:size}};
       });
       SEL=null;refresh();
     }).catch(function(e){if(ME!==who)return;setErr(e.message);syncBar();});
