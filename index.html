@@ -1123,7 +1123,7 @@ button.cal-cell{cursor:pointer}
    ATT_API に，Apps Script のウェブアプリURL（…/exec で終わるもの）を貼り付けます．
    空のままだと「お試しモード」になり，出欠表には送られず，この端末の中だけに保存されます． */
 (function(){
-  var ATT_API="";
+  var ATT_API="https://script.google.com/macros/s/AKfycbyEz-u9W7ap2WnioHAVbgOfy3UZdHJjnuGV88lC7C5Z4LrYuEyxmaEsk-qgHdD0TMyd/exec";
   var ATT_KEY="throb2026";
     var SIZED=["クロスカントリースキー","ストック","ブーツ"];
   var SETP=["クロスカントリースキー","ストック","ブーツ"];   /* スキーセットに含まれるもの */
@@ -1181,7 +1181,7 @@ button.cal-cell{cursor:pointer}
 
   /* Apps Script が古いままのとき（保存したつもりで反映されない原因）を知らせる */
   var OLD_MSG="Apps Script が古いままです．最新の Code.gs に貼り替えて，新しいバージョンで再デプロイしてください．";
-  function verOk(r){return !ATT_API||r.ver===3;}
+  function verOk(r){return !ATT_API||r.ver===4;}
 
   /* 通信 */
   function demoApi(action,p){
