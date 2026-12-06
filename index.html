@@ -506,6 +506,14 @@ button.cal-cell{cursor:pointer}
 .attbar{flex:none;display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--surface);border-top:1px solid var(--line)}
 .attbar .st{flex:1;min-width:0;font-size:.85rem;font-weight:700;line-height:1.4}
 .attbar .btn{flex:none}
+.attbar.busy{background:var(--accent);border-top-color:var(--accent);color:#fff;padding:18px 16px}
+.attbar.busy .st{font-size:1.15rem;line-height:1.5}
+.attbar.fail{background:#8E2A2A;border-top-color:#8E2A2A;color:#fff;padding:18px 16px}
+.attbar.fail .st{font-size:1.15rem;line-height:1.5}
+.attbar.ok .st{color:#7FE0A8}
+.attbar .spin{flex:none;width:22px;height:22px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:attspin .8s linear infinite}
+.attbar .spin[hidden]{display:none}
+@keyframes attspin{to{transform:rotate(360deg)}}
 </style>
 <div class="app">
 <header class="nav">
@@ -715,7 +723,8 @@ button.cal-cell{cursor:pointer}
 </footer>
 </div>
 <div class="attbar" id="attbar" hidden>
-  <span class="st" id="attst"></span>
+  <span class="spin" id="attspin" hidden aria-hidden="true"></span>
+  <span class="st" id="attst" role="status" aria-live="polite"></span>
   <button type="button" class="btn solid" id="attsave" hidden>再試行</button>
 </div>
 </div>
@@ -1251,6 +1260,7 @@ button.cal-cell{cursor:pointer}
       if(!verOk(r)){failed=true;ch.forEach(function(c){pending[c.date]=true;});setErr(OLD_MSG);syncBar();return;}
       if(r.warn&&r.warn.length)setErr("出欠表に列がない日があります："+r.warn.join("，"));
       pump();syncBar();
+      if(!saving&&!failed&&!Object.keys(pending).length){$("attbar").className="attbar ok";$("attst").textContent="✓ 保存しました．閉じて大丈夫です．";clearTimeout(flashT);flashT=setTimeout(syncBar,3000);}
     }).catch(function(e){
       saving=false;failed=true;
       ch.forEach(function(c){pending[c.date]=true;});
@@ -1267,7 +1277,9 @@ button.cal-cell{cursor:pointer}
     bar.hidden=!on;
     if(!on)return;
     var busyNow=saving||Object.keys(pending).length>0;
-    $("attst").textContent=failed?"保存できていません．":summary()+(busyNow?"（保存中…）":"");
+    bar.className="attbar"+(failed?" fail":busyNow?" busy":"");
+    $("attspin").hidden=!(busyNow&&!failed);
+    $("attst").textContent=failed?"保存できていません．電波を確認して「再試行」を押してください．":busyNow?"保存中です．終わるまで画面を閉じないでください．":summary();
     $("attsave").hidden=!failed;
   }
   function redrawCal(){if(window.calRender)window.calRender();}
@@ -1462,6 +1474,7 @@ button.cal-cell{cursor:pointer}
   /* 再試行 */
   $("attsave").onclick=function(){failed=false;setErr("");pump();syncBar();};
 
+  window.addEventListener("beforeunload",function(e){if(saving||Object.keys(pending).length){e.preventDefault();e.returnValue="";}});
   window.ATT={tap:tap,cls:cls,badge:badge,sync:syncBar};
 
   /* 起動 */
