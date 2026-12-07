@@ -486,6 +486,8 @@ button.cal-cell{cursor:pointer}
 .cal-cell.nosel{cursor:default}
 .cal-cell.nosel .cal-dn{opacity:.7}
 .cal-att{display:block;margin-top:auto;padding:0 .2em;border-radius:4px;background:var(--accent);color:#fff;font-size:.7rem;font-weight:700;text-align:center;line-height:1.55;white-space:nowrap}
+.cal-atts{display:flex;flex-direction:column;gap:2px;margin-top:auto}
+.cal-atts .cal-att{margin-top:0}
 .chip.attlg{background:var(--accent);color:#fff;border-color:var(--accent)}
 .attsel{display:grid;gap:8px;margin:10px 0}
 .attsel select,.attsel input{width:100%;min-height:44px;padding:.3em .8em;font:inherit;font-size:1rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px}
@@ -603,7 +605,7 @@ button.cal-cell{cursor:pointer}
           </div>
         </details>
       </div>
-      <p class="small">出席する日をタップ．もう一度タップで取り消せます．選び終わったら，画面の下の「保存する」を押してください．</p>
+      <p class="small">出席する日をタップして，午前・午後を選んでください．選び終わったら，画面の下の「保存する」を押してください．</p>
       <p class="small" id="atterr" style="color:var(--accent-text);font-weight:700" role="status"></p>
     </div>
     <div class="controls">
@@ -1140,7 +1142,7 @@ button.cal-cell{cursor:pointer}
   var ATT_API="https://script.google.com/macros/s/AKfycbyEz-u9W7ap2WnioHAVbgOfy3UZdHJjnuGV88lC7C5Z4LrYuEyxmaEsk-qgHdD0TMyd/exec";
   var ATT_KEY="throb2026";
   var DOWN=["日","月","火","水","木","金","土"];
-  var ME=null,MEMBERS=[],A={},SEL=null,flashT=null;
+  var ME=null,MEMBERS=[],A={},SEL=null,flashT=null,SRV_OLD=false;
 
   function $(id){return document.getElementById(id);}
   function mk(tag,text,parent,cls){var e=document.createElement(tag);if(text!=null&&text!=="")e.textContent=text;if(cls)e.className=cls;if(parent)parent.appendChild(e);return e;}
@@ -1173,9 +1175,27 @@ button.cal-cell{cursor:pointer}
   function valid(k){var p=parse(k);return actRows(p[0],p[1]).length>0;}
   function sportMark(sp){return sp==="ジャンプ"?"ジ":"ク";}
 
+  /* 午前・午後．出席の記録は「クロス|午前」のような形で保存する */
+  var SLOTS=["午前","午後"];
+  function sid(sp,sl){return sp+"|"+sl;}
+  function allIds(m,d){var o=[];optsOf(m,d).forEach(function(x){SLOTS.forEach(function(sl){o.push(sid(x.sport,sl));});});return o;}
+  /* 午前・午後の見出し．土日の午前は上級者向け，午後は初級・一般向け．午後がツアーの日は，下の表に書く */
+  var PM_TOUR={"1/31":1,"2/21":1};
+  function slotNote(m,d,sp,sl){
+    var rs=actRows(m,d).filter(function(r){return (r[6]||"クロス")===sp;});
+    if(!rs.length)return "";
+    if(rs[0][4]==="ツアー")return "ツアー";
+    var wd=dateOf(m,d).getDay();
+    if(sp==="クロス"&&rs[0][3]==="practice"&&(wd===0||wd===6)){
+      if(sl==="午前")return "上級者向け";
+      return PM_TOUR[keyOf(m,d)]?"ツアー":"初級・一般向け";
+    }
+    return "";
+  }
+
   /* Apps Script が古いままのとき（保存したつもりで反映されない原因）を知らせる */
   var OLD_MSG="Apps Script が古いままです．最新の Code.gs に貼り替えて，新しいバージョンで再デプロイしてください．";
-  function verOk(r){return !ATT_API||r.ver===4;}
+  function verOk(r){return !ATT_API||r.ver===5;}
 
   /* 通信 */
   function demoApi(action,p){
@@ -1294,42 +1314,44 @@ button.cal-cell{cursor:pointer}
     fillNames();
   }
 
-  /* クロスとジャンプの両方がある日だけ，どちらに出るかを選ぶ小さなパネルを出す */
+  /* 日付をタップすると，午前・午後を選ぶパネルが出る（クロスとジャンプがある日は，種目ごとに出る） */
   function renderPanel(){
     var P=$("attpanel");P.textContent="";
     if(!SEL)return;
     var p=parse(SEL),m=p[0],d=p[1],k=SEL;
     var opts=optsOf(m,d);
-    if(opts.length<2)return;
+    if(!opts.length)return;
     var card=mk("div","",P,"card attcard");
     mk("h3",label(m,d),card);
-    mk("p","どちらに出席しますか？",card,"q");
-    var sr=mk("div","",card,"row2");
+    mk("p","出席する時間帯を選んでください（午前だけ・午後だけ・両方，どれもOK）．",card,"q");
     opts.forEach(function(o){
-      var on=!!A[k]&&A[k].sports.indexOf(o.sport)>=0;
-      var b=mk("button",o.name,sr,"fchip");b.type="button";
-      b.setAttribute("aria-pressed",String(on));
-      b.onclick=function(){
-        if(on)delete A[k];else A[k]={sports:[o.sport]};
-        refresh();queueSave(k);
-      };
+      if(opts.length>1)mk("p",o.name,card,"small");
+      var sr=mk("div","",card,"row2");
+      SLOTS.forEach(function(sl){
+        var id=sid(o.sport,sl),on=!!A[k]&&A[k].sports.indexOf(id)>=0,note=slotNote(m,d,o.sport,sl);
+        var b=mk("button",sl+(note?"（"+note+"）":""),sr,"fchip");b.type="button";
+        b.setAttribute("aria-pressed",String(on));
+        b.onclick=function(){
+          if(!A[k])A[k]={sports:[]};
+          var i=A[k].sports.indexOf(id);
+          if(i>=0)A[k].sports.splice(i,1);else A[k].sports.push(id);
+          if(!A[k].sports.length)delete A[k];
+          refresh();queueSave(k);
+        };
+      });
     });
   }
 
-  /* カレンダーから呼ばれる：出席できる日をタップすると出席，もう一度タップで取り消し */
+  /* カレンダーから呼ばれる：出席できる日をタップすると，午前・午後を選ぶパネルを開く／閉じる */
   function tap(m,d){
     setErr("");
+    if(SRV_OLD){setErr(OLD_MSG);return;}
     var opts=optsOf(m,d);
     if(!opts.length){SEL=null;renderPanel();flash("大会・出張の日は選べません．");return;}
     if(!ME){setErr("先に，名前を選んでください．");$("attbox").scrollIntoView({block:"nearest"});return;}
     if(isPast(m,d)){flash("過ぎた日は変更できません．");return;}
     var k=keyOf(m,d);
-    if(opts.length===1){
-      if(A[k])delete A[k];else A[k]={sports:[opts[0].sport]};
-      SEL=null;queueSave(k);
-    }else{
-      SEL=(SEL===k)?null:k;
-    }
+    SEL=(SEL===k)?null:k;
     renderPanel();syncBar();
     if(SEL)focusPanel();
   }
@@ -1344,8 +1366,13 @@ button.cal-cell{cursor:pointer}
   function badge(m,d){
     var a=A[keyOf(m,d)];
     if(!a||!a.sports.length)return "";
-    var multi=optsOf(m,d).length>1;
-    return '<span class="cal-att">○'+(multi?sportMark(a.sports[0]):"出席")+'</span>';
+    var opts=optsOf(m,d),multi=opts.length>1,h="";
+    opts.forEach(function(o){
+      var am=a.sports.indexOf(sid(o.sport,"午前"))>=0,pm=a.sports.indexOf(sid(o.sport,"午後"))>=0;
+      if(!am&&!pm)return;
+      h+='<span class="cal-att">○'+(multi?sportMark(o.sport):"")+(am&&pm?"終日":am?"午前":"午後")+'</span>';
+    });
+    return '<span class="cal-atts">'+h+'</span>';
   }
 
   /* 名前の選択・登録 */
@@ -1357,7 +1384,7 @@ button.cal-cell{cursor:pointer}
       if(!verOk(r)){setErr(OLD_MSG);syncBar();return;}
       A={};
       Object.keys(r.dates||{}).forEach(function(k){
-        var p=parse(k),sp=(r.dates[k]||[]).filter(function(x){return optsOf(p[0],p[1]).some(function(o){return o.sport===x;});});
+        var p=parse(k),ok=allIds(p[0],p[1]),sp=(r.dates[k]||[]).filter(function(x){return ok.indexOf(x)>=0;});
         if(sp.length)A[k]={sports:sp};
       });
       SEL=null;refresh();
@@ -1399,7 +1426,7 @@ button.cal-cell{cursor:pointer}
   renderPicker();
   api("members").then(function(r){
     MEMBERS=r.members||[];
-    if(!verOk(r))setErr(OLD_MSG);
+    if(!verOk(r)){SRV_OLD=true;setErr(OLD_MSG);}
     lsDel("throb_att_me");
     renderPicker();
   }).catch(function(e){setErr("名簿を読み込めませんでした．"+e.message);});
