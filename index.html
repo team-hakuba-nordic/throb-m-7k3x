@@ -1199,10 +1199,10 @@ button.cal-cell{cursor:pointer}
       var out={ok:true},d=st.data[p.row]||{dates:{},rentals:{}};
       if(Array.isArray(d.dates))d.dates={};
       if(action==="members"){out.members=st.members;}
-      else if(action==="mine"){out.dates=d.dates;out.rentals=d.rentals;}
+      else if(action==="mine"){out.dates=d.dates;out.rentals=d.rentals;out.heights=d.heights||{};out.bootSizes=d.bootSizes||{};}
       else if(action==="save"){
         p.changes.forEach(function(c){
-          if(c.sports.length){d.dates[c.date]=c.sports;if(c.rent.length)d.rentals[c.date]=c.rent;else delete d.rentals[c.date];}
+          if(c.sports.length){d.dates[c.date]=c.sports;(d.heights=d.heights||{})[c.date]=c.height||"";(d.bootSizes=d.bootSizes||{})[c.date]=c.bootSize||"";if(c.rent.length)d.rentals[c.date]=c.rent;else delete d.rentals[c.date];}
           else{delete d.dates[c.date];delete d.rentals[c.date];}
         });
         st.data[p.row]=d;out.saved=p.changes.length;out.warn=[];
@@ -1250,7 +1250,9 @@ button.cal-cell{cursor:pointer}
       var a=A[k];
       var p=parse(k);
       return {date:k,options:optsOf(p[0],p[1]).map(function(o){return o.sport;}),sports:a?a.sports.slice():[],
-        rent:a&&a.rent.on?rentOut(a):[]};
+        rent:a&&a.rent.on?rentOut(a):[],
+        height:a&&a.rent.on?(a.rent.height||""):"",
+        bootSize:a&&a.rent.on?(a.rent.boot||""):""};
     });
     pending={};
     if(!ch.length){syncBar();return;}
@@ -1351,7 +1353,7 @@ button.cal-cell{cursor:pointer}
       b.setAttribute("aria-pressed",String(a.rent.on===o[1]));
       b.onclick=function(){
         if(a.rent.on===o[1])return;
-        a.rent.on=o[1];if(!o[1]){a.rent.set=[];a.rent.size={};}
+        a.rent.on=o[1];if(!o[1]){a.rent.set=[];a.rent.size={};a.rent.height="";a.rent.boot="";}
         refresh();queueSave(k);
       };
     });
@@ -1367,6 +1369,41 @@ button.cal-cell{cursor:pointer}
           refresh();queueSave(k);
         };
       });
+      /* 身長の入力と注意文 */
+      var hb=mk("div","",card,"szrow");
+      mk("span","身長",hb);
+      var hi=mk("input","",hb);
+      hi.type="text";hi.inputMode="decimal";hi.maxLength=5;hi.placeholder="例 170";
+      hi.value=a.rent.height||"";
+      hi.setAttribute("aria-label","身長（cm）");
+      mk("span","cm",hb);
+      var ht=null;
+      hi.oninput=function(){
+        var v=hi.value.replace(/[０-９．]/g,function(c){return c==="．"?".":String.fromCharCode(c.charCodeAt(0)-0xFEE0);}).replace(/[^0-9.]/g,"");
+        if(v!==hi.value)hi.value=v;
+        a.rent.height=v;
+        clearTimeout(ht);ht=setTimeout(function(){ht=null;queueSave(k);},800);
+      };
+      hi.onblur=function(){if(ht){clearTimeout(ht);ht=null;queueSave(k);}};
+      var bb=mk("div","",card,"szrow");
+      mk("span","ブーツサイズ",bb);
+      var bi=mk("input","",bb);
+      bi.type="text";bi.inputMode="decimal";bi.maxLength=5;bi.placeholder="例 26.5";
+      bi.value=a.rent.boot||"";
+      bi.setAttribute("aria-label","ブーツサイズ（cm）");
+      mk("span","cm",bb);
+      var bt=null;
+      bi.oninput=function(){
+        var v=bi.value.replace(/[０-９．]/g,function(c){return c==="．"?".":String.fromCharCode(c.charCodeAt(0)-0xFEE0);}).replace(/[^0-9.]/g,"");
+        if(v!==bi.value)bi.value=v;
+        a.rent.boot=v;
+        clearTimeout(bt);bt=setTimeout(function(){bt=null;queueSave(k);},800);
+      };
+      bi.onblur=function(){if(bt){clearTimeout(bt);bt=null;queueSave(k);}};
+      var n1=mk("p","スキーの長さやポールの長さがわからない人は，身長から長さを判断します．",card,"small");
+      n1.style.marginTop="8px";
+      var n2=mk("p","※身長や在庫の状況によっては，適正な長さをご用意できない可能性があります．",card,"small");
+      n2.style.color="var(--accent-text)";n2.style.fontWeight="700";
       sizeKeys(a.rent.set).forEach(function(sk){
         var n=sk.key;
         var row=mk("div","",card,"szrow");
@@ -1441,7 +1478,8 @@ button.cal-cell{cursor:pointer}
           var n=typeof x==="string"?x:x.n;
           if(x&&x.set){if(names.indexOf("スキーセット")<0)names.push("スキーセット");if(x.s)size["セット"+n]=String(x.s);return;}
           names.push(n);if(x&&x.s)size[n]=String(x.s);});
-        A[k]={sports:sp,rent:{on:names.length>0,set:orderSet(names),size:size}};
+        var hh=(r.heights&&r.heights[k])||"",bb=(r.bootSizes&&r.bootSizes[k])||"";
+        A[k]={sports:sp,rent:{on:names.length>0||!!hh||!!bb,set:orderSet(names),size:size,height:String(hh),boot:String(bb)}};
       });
       SEL=null;refresh();
     }).catch(function(e){if(ME!==who)return;setErr(e.message);syncBar();});
