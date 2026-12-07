@@ -605,7 +605,7 @@ button.cal-cell{cursor:pointer}
           </div>
         </details>
       </div>
-      <p class="small">出席する日をタップして，午前・午後を選んでください．選び終わったら，画面の下の「保存する」を押してください．</p>
+      <p class="small">出席する日をタップ．1回目＝全日，2回目＝午前のみ，3回目＝午後のみ，4回目＝取り消し．選び終わったら，画面の下の「保存する」を押してください．</p>
       <p class="small" id="atterr" style="color:var(--accent-text);font-weight:700" role="status"></p>
     </div>
     <div class="controls">
@@ -1300,35 +1300,40 @@ button.cal-cell{cursor:pointer}
     fillNames();
   }
 
-  /* 日付をタップすると，午前・午後を選ぶパネルが出る（クロスとジャンプがある日は，種目ごとに出る） */
+  /* タップするたびに：（なし）→ 全日 → 午前のみ → 午後のみ → 取り消し */
+  function stateOf(k,sp){
+    var a=A[k]?A[k].sports:[];
+    var am=a.indexOf(sid(sp,"午前"))>=0,pm=a.indexOf(sid(sp,"午後"))>=0;
+    return am&&pm?"全日":am?"午前のみ":pm?"午後のみ":"";
+  }
+  function cycle(k,sp){
+    var cur=stateOf(k,sp),nx=cur===""?"全日":cur==="全日"?"午前のみ":cur==="午前のみ"?"午後のみ":"";
+    var keep=(A[k]?A[k].sports:[]).filter(function(x){return x.indexOf(sp+"|")!==0;});
+    if(nx==="全日"||nx==="午前のみ")keep.push(sid(sp,"午前"));
+    if(nx==="全日"||nx==="午後のみ")keep.push(sid(sp,"午後"));
+    if(keep.length)A[k]={sports:keep};else delete A[k];
+  }
+
+  /* クロスとジャンプの両方がある日だけ，種目ごとのボタンを出す（押すたびに同じ順で切り替わる） */
   function renderPanel(){
     var P=$("attpanel");P.textContent="";
     if(!SEL)return;
     var p=parse(SEL),m=p[0],d=p[1],k=SEL;
     var opts=optsOf(m,d);
-    if(!opts.length)return;
+    if(opts.length<2)return;
     var card=mk("div","",P,"card attcard");
     mk("h3",label(m,d),card);
-    mk("p","出席する時間帯を選んでください（午前だけ・午後だけ・両方，どれもOK）．",card,"q");
+    mk("p","出席する種目をタップ．押すたびに「全日 → 午前のみ → 午後のみ → 取り消し」と変わります．",card,"q");
+    var sr=mk("div","",card,"row2");
     opts.forEach(function(o){
-      if(opts.length>1)mk("p",o.name,card,"small");
-      var sr=mk("div","",card,"row2");
-      SLOTS.forEach(function(sl){
-        var id=sid(o.sport,sl),on=!!A[k]&&A[k].sports.indexOf(id)>=0;
-        var b=mk("button",sl,sr,"fchip");b.type="button";
-        b.setAttribute("aria-pressed",String(on));
-        b.onclick=function(){
-          if(!A[k])A[k]={sports:[]};
-          var i=A[k].sports.indexOf(id);
-          if(i>=0)A[k].sports.splice(i,1);else A[k].sports.push(id);
-          if(!A[k].sports.length)delete A[k];
-          refresh();queueSave(k);
-        };
-      });
+      var st=stateOf(k,o.sport);
+      var b=mk("button",o.name+"："+(st||"出席しない"),sr,"fchip");b.type="button";
+      b.setAttribute("aria-pressed",String(!!st));
+      b.onclick=function(){cycle(k,o.sport);refresh();queueSave(k);};
     });
   }
 
-  /* カレンダーから呼ばれる：出席できる日をタップすると，午前・午後を選ぶパネルを開く／閉じる */
+  /* カレンダーから呼ばれる：種目が1つの日は，日付をタップするだけで切り替わる */
   function tap(m,d){
     setErr("");
     if(SRV_OLD){setErr(OLD_MSG);return;}
@@ -1337,7 +1342,11 @@ button.cal-cell{cursor:pointer}
     if(!ME){setErr("先に，名前を選んでください．");$("attbox").scrollIntoView({block:"nearest"});return;}
     if(isPast(m,d)){flash("過ぎた日は変更できません．");return;}
     var k=keyOf(m,d);
-    SEL=(SEL===k)?null:k;
+    if(opts.length===1){
+      cycle(k,opts[0].sport);SEL=null;queueSave(k);
+    }else{
+      SEL=(SEL===k)?null:k;
+    }
     renderPanel();syncBar();
     if(SEL)focusPanel();
   }
