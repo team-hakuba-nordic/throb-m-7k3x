@@ -510,6 +510,8 @@ button.cal-cell{cursor:pointer}
 .attbar.busy .st{font-size:1.15rem;line-height:1.5}
 .attbar.fail{background:#8E2A2A;border-top-color:#8E2A2A;color:#fff;padding:18px 16px}
 .attbar.fail .st{font-size:1.15rem;line-height:1.5}
+.attbar.dirty{background:var(--accent-soft);border-top-color:var(--accent)}
+.attbar.dirty .st{font-size:1rem;line-height:1.5}
 .attbar.ok .st{color:#7FE0A8}
 .attbar .spin{flex:none;width:22px;height:22px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:attspin .8s linear infinite}
 .attbar .spin[hidden]{display:none}
@@ -601,7 +603,7 @@ button.cal-cell{cursor:pointer}
           </div>
         </details>
       </div>
-      <p class="small">出席する日をタップ．もう一度タップで取り消せます．</p>
+      <p class="small">出席する日をタップ．もう一度タップで取り消せます．選び終わったら，画面の下の「保存する」を押してください．</p>
       <p class="small" id="atterr" style="color:var(--accent-text);font-weight:700" role="status"></p>
     </div>
     <div class="controls">
@@ -1221,7 +1223,7 @@ button.cal-cell{cursor:pointer}
 
   /* 自動保存（タップするたびに，その日だけ送る） */
   var pending={},saving=false,failed=false;
-  function queueSave(k){pending[k]=true;failed=false;setErr("");pump();syncBar();}
+  function queueSave(k){pending[k]=true;failed=false;setErr("");syncBar();}   /* 印をつけるだけ．送るのは「保存する」を押したとき */
   function pump(){
     if(saving||failed||!ME)return;
     var keys=Object.keys(pending);
@@ -1236,8 +1238,8 @@ button.cal-cell{cursor:pointer}
       saving=false;
       if(!verOk(r)){failed=true;ch.forEach(function(c){pending[c.date]=true;});setErr(OLD_MSG);syncBar();return;}
       if(r.warn&&r.warn.length)setErr("出欠表に列がない日があります："+r.warn.join("，"));
-      pump();syncBar();
-      if(!saving&&!failed&&!Object.keys(pending).length){$("attbar").className="attbar ok";$("attst").textContent="✓ 保存しました．閉じて大丈夫です．";clearTimeout(flashT);flashT=setTimeout(syncBar,3000);}
+      syncBar();
+      if(!Object.keys(pending).length){$("attbar").className="attbar ok";$("attst").textContent="✓ 保存しました．閉じて大丈夫です．";clearTimeout(flashT);flashT=setTimeout(syncBar,3000);}
     }).catch(function(e){
       saving=false;failed=true;
       ch.forEach(function(c){pending[c.date]=true;});
@@ -1253,11 +1255,12 @@ button.cal-cell{cursor:pointer}
     var on=!!ME&&!!cal&&!cal.hidden;
     bar.hidden=!on;
     if(!on)return;
-    var busyNow=saving||Object.keys(pending).length>0;
-    bar.className="attbar"+(failed?" fail":busyNow?" busy":"");
-    $("attspin").hidden=!(busyNow&&!failed);
-    $("attst").textContent=failed?"保存できていません．電波を確認して「再試行」を押してください．":busyNow?"保存中です．終わるまで画面を閉じないでください．":summary();
-    $("attsave").hidden=!failed;
+    var n=Object.keys(pending).length,dirty=!saving&&!failed&&n>0;
+    bar.className="attbar"+(failed?" fail":saving?" busy":dirty?" dirty":"");
+    $("attspin").hidden=!(saving&&!failed);
+    $("attst").textContent=failed?"保存できていません．電波を確認して「再試行」を押してください．":saving?"保存中です．終わるまで画面を閉じないでください．":dirty?"まだ保存されていません（"+n+"日ぶんの変更）．選び終わったら「保存する」を押してください．":summary();
+    $("attsave").textContent=failed?"再試行":"保存する";
+    $("attsave").hidden=!(failed||dirty);
   }
   function redrawCal(){if(window.calRender)window.calRender();}
   function refresh(){renderPanel();redrawCal();syncBar();}
@@ -1368,7 +1371,8 @@ button.cal-cell{cursor:pointer}
   $("attorg").onchange=fillNames;
   $("attwho").onchange=function(){if(this.value==="")return;chooseMember(MEMBERS[Number(this.value)]);};
   $("attchg").onclick=function(){
-    if(saving||Object.keys(pending).length){flash("保存中です．少しお待ちください．");return;}
+    if(saving){flash("保存中です．少しお待ちください．");return;}
+    if(Object.keys(pending).length){flash("先に「保存する」を押してください．");return;}
     failed=false;setErr("");
     ME=null;A={};SEL=null;
     renderPicker();refresh();
