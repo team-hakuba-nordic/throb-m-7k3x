@@ -1235,7 +1235,8 @@ button.cal-cell{cursor:pointer}
     var keys=Object.keys(pending);
     if(!keys.length)return;
     var ch=keys.filter(function(k){var p=parse(k);return !isPast(p[0],p[1]);}).map(function(k){
-      return {date:k,sports:A[k]?A[k].sports.slice():[]};
+      var q=parse(k);
+      return {date:k,sports:A[k]?A[k].sports.slice():[],plan:optsOf(q[0],q[1]).map(function(o){return {sport:o.sport,name:o.name};})};
     });
     pending={};
     if(!ch.length){syncBar();return;}
@@ -1416,6 +1417,23 @@ button.cal-cell{cursor:pointer}
   window.addEventListener("beforeunload",function(e){if(saving||Object.keys(pending).length){e.preventDefault();e.returnValue="";}});
   window.ATT={tap:tap,cls:cls,badge:badge,sync:syncBar};
 
+  /* ページを開いたとき，このページの日程をスプレッドシートの「日程」シートに合わせてもらう
+     （足した日は足され，消した日は外れ，名前を変えたら直る．前回と同じ内容なら，シートには触らず終わる） */
+  function syncSchedule(){
+    if(!ATT_API)return;
+    var seen={},items=[];
+    rows().forEach(function(r){
+      if(r[3]!=="practice"&&r[3]!=="camp")return;
+      var sp=r[6]||"クロス";
+      for(var d=r[1];d<=r[2];d++){
+        var k=r[0]+"/"+d+"|"+sp,it=seen[k];
+        if(it){if(it.name.indexOf(r[4])<0)it.name+="／"+r[4];}
+        else{it=seen[k]={date:r[0]+"/"+d,sport:sp,name:r[4]};items.push(it);}
+      }
+    });
+    if(items.length)api("sync",{items:items},true).catch(function(){});
+  }
+
   /* 起動 */
   renderPicker();
   api("members").then(function(r){
@@ -1423,6 +1441,7 @@ button.cal-cell{cursor:pointer}
     if(!verOk(r)){SRV_OLD=true;setErr(OLD_MSG);}
     lsDel("throb_att_me");
     renderPicker();
+    if(!SRV_OLD)syncSchedule();
   }).catch(function(e){setErr("名簿を読み込めませんでした．"+e.message);});
   redrawCal();
   syncBar();
