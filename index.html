@@ -486,8 +486,6 @@ button.cal-cell{cursor:pointer}
 .cal-cell.nosel{cursor:default}
 .cal-cell.nosel .cal-dn{opacity:.7}
 .cal-att{display:block;margin-top:auto;padding:0 .2em;border-radius:4px;background:var(--accent);color:#fff;font-size:.7rem;font-weight:700;text-align:center;line-height:1.55;white-space:nowrap}
-.cal-atts{display:flex;flex-direction:column;gap:2px;margin-top:auto}
-.cal-atts .cal-att{margin-top:0}
 .chip.attlg{background:var(--accent);color:#fff;border-color:var(--accent)}
 .attsel{display:grid;gap:8px;margin:10px 0}
 .attsel select,.attsel input{width:100%;min-height:44px;padding:.3em .8em;font:inherit;font-size:1rem;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px}
@@ -512,8 +510,6 @@ button.cal-cell{cursor:pointer}
 .attbar.busy .st{font-size:1.15rem;line-height:1.5}
 .attbar.fail{background:#8E2A2A;border-top-color:#8E2A2A;color:#fff;padding:18px 16px}
 .attbar.fail .st{font-size:1.15rem;line-height:1.5}
-.attbar.dirty{background:var(--accent-soft);border-top-color:var(--accent)}
-.attbar.dirty .st{font-size:1rem;line-height:1.5}
 .attbar.ok .st{color:#7FE0A8}
 .attbar .spin{flex:none;width:22px;height:22px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:attspin .8s linear infinite}
 .attbar .spin[hidden]{display:none}
@@ -605,7 +601,7 @@ button.cal-cell{cursor:pointer}
           </div>
         </details>
       </div>
-      <p class="small">出席する日をタップ．1回目＝全日，2回目＝午前のみ，3回目＝午後のみ，4回目＝取り消し．タップするたびに自動で保存され，終わると画面の下に「保存しました」と出ます．</p>
+      <p class="small">出席する日をタップ．もう一度タップで取り消せます．</p>
       <p class="small" id="atterr" style="color:var(--accent-text);font-weight:700" role="status"></p>
     </div>
     <div class="controls">
@@ -621,10 +617,6 @@ button.cal-cell{cursor:pointer}
     <h3 class="calhead" id="calhead"></h3>
     <div class="cal" id="cal" role="group" aria-label="月間カレンダー"></div>
     <div id="attpanel" aria-live="polite"></div>
-    <div class="formbar rformbar">
-      <p><b>レンタルはこちら</b><br><span class="small">Googleフォームが，別のタブで開きます．</span></p>
-      <a class="btn solid" href="https://forms.gle/a1yRWuErCS21x8QM8" target="_blank" rel="noopener">レンタルフォームを開く</a>
-    </div>
     <div id="cal-end"></div>
   </div>
 </section>
@@ -685,6 +677,7 @@ button.cal-cell{cursor:pointer}
   <div class="wrap">
     <p class="eyebrow">Rental</p>
     <h2>レンタル</h2>
+    <p class="small" style="margin-bottom:12px">練習会・合宿に出席する日のレンタルは，<a role="button" tabindex="0" data-go="calendar" style="color:var(--accent-text);text-decoration:underline;cursor:pointer">練習日程・出席確認</a>から出席の登録と一緒に申し込めます．</p>
     <table class="rtable">
       <tbody>
         <tr><th scope="row">クロスカントリースキー</th><td>1,000円</td></tr>
@@ -752,6 +745,7 @@ button.cal-cell{cursor:pointer}
     [12,14,20,  "camp",    "美瑛クロス","美瑛","クロス"],
     [12,21,24,  "camp",    "北海道ジャンプ","北海道","ジャンプ"],
     [12,26,27,  "practice","白馬クロス","白馬","クロス"],
+    [12,28,28,  "practice","白馬クロス","白馬","クロス"],
     [12,29,31,  "event",   "十大戦"],
     [12,29,30,  "practice","白馬クロス","白馬","クロス"],
 
@@ -1135,14 +1129,34 @@ button.cal-cell{cursor:pointer}
 })();
 </script>
 <script>
-/* ===== 出席の登録（練習日程のカレンダーをタップして出席） =====
+/* ===== 出席の登録（練習日程のカレンダーをタップして出席→レンタル→保存） =====
    ATT_API に，Apps Script のウェブアプリURL（…/exec で終わるもの）を貼り付けます．
    空のままだと「お試しモード」になり，出欠表には送られず，この端末の中だけに保存されます． */
 (function(){
   var ATT_API="https://script.google.com/macros/s/AKfycbyEz-u9W7ap2WnioHAVbgOfy3UZdHJjnuGV88lC7C5Z4LrYuEyxmaEsk-qgHdD0TMyd/exec";
   var ATT_KEY="throb2026";
+    var SIZED=["クロスカントリースキー","ストック","ブーツ"];
+  var SETP=["クロスカントリースキー","ストック","ブーツ"];   /* スキーセットに含まれるもの */
+  var SETL={"クロスカントリースキー":"スキー","ストック":"ストック","ブーツ":"ブーツ"};
+  function sizeKeys(set){
+    var o=[];
+    set.forEach(function(n){
+      if(SIZED.indexOf(n)>=0)o.push({key:n,label:n});
+      if(n==="スキーセット")SETP.forEach(function(x){o.push({key:"セット"+x,label:"スキーセット："+SETL[x]});});
+    });
+    return o;
+  }
+  function rentOut(a){
+    var out=[];
+    a.rent.set.forEach(function(n){
+      if(n==="スキーセット")SETP.forEach(function(x){out.push({n:x,s:a.rent.size["セット"+x]||"",set:1});});
+      else out.push({n:n,s:a.rent.size[n]||""});
+    });
+    return out;
+  }
+  var RENT=[["クロスカントリースキー",1000],["ローラースキー",1000],["ストック",500],["ブーツ",500],["スキーセット",1500]];
   var DOWN=["日","月","火","水","木","金","土"];
-  var ME=null,MEMBERS=[],A={},SEL=null,flashT=null,SRV_OLD=false;
+  var ME=null,MEMBERS=[],A={},SEL=null,flashT=null;
 
   function $(id){return document.getElementById(id);}
   function mk(tag,text,parent,cls){var e=document.createElement(tag);if(text!=null&&text!=="")e.textContent=text;if(cls)e.className=cls;if(parent)parent.appendChild(e);return e;}
@@ -1175,25 +1189,22 @@ button.cal-cell{cursor:pointer}
   function valid(k){var p=parse(k);return actRows(p[0],p[1]).length>0;}
   function sportMark(sp){return sp==="ジャンプ"?"ジ":"ク";}
 
-  /* 午前・午後．出席の記録は「クロス|午前」のような形で保存する */
-  var SLOTS=["午前","午後"];
-  function sid(sp,sl){return sp+"|"+sl;}
-  function allIds(m,d){var o=[];optsOf(m,d).forEach(function(x){SLOTS.forEach(function(sl){o.push(sid(x.sport,sl));});});return o;}
   /* Apps Script が古いままのとき（保存したつもりで反映されない原因）を知らせる */
   var OLD_MSG="Apps Script が古いままです．最新の Code.gs に貼り替えて，新しいバージョンで再デプロイしてください．";
-  function verOk(r){return !ATT_API||r.ver===5;}
+  function verOk(r){return !ATT_API||r.ver===4;}
 
   /* 通信 */
   function demoApi(action,p){
     return new Promise(function(res){
       var st=lsGet("throb_att_demo")||{members:[{row:7,name:"サンプル太郎",org:"一橋大学"},{row:8,name:"サンプル花子",org:"信州大学"}],data:{}};
-      var out={ok:true},d=st.data[p.row]||{dates:{}};
-      if(!d.dates||Array.isArray(d.dates))d.dates={};
+      var out={ok:true},d=st.data[p.row]||{dates:{},rentals:{}};
+      if(Array.isArray(d.dates))d.dates={};
       if(action==="members"){out.members=st.members;}
-      else if(action==="mine"){out.dates=d.dates;}
+      else if(action==="mine"){out.dates=d.dates;out.rentals=d.rentals;out.heights=d.heights||{};out.bootSizes=d.bootSizes||{};}
       else if(action==="save"){
         p.changes.forEach(function(c){
-          if(c.sports.length)d.dates[c.date]=c.sports;else delete d.dates[c.date];
+          if(c.sports.length){d.dates[c.date]=c.sports;(d.heights=d.heights||{})[c.date]=c.height||"";(d.bootSizes=d.bootSizes||{})[c.date]=c.bootSize||"";if(c.rent.length)d.rentals[c.date]=c.rent;else delete d.rentals[c.date];}
+          else{delete d.dates[c.date];delete d.rentals[c.date];}
         });
         st.data[p.row]=d;out.saved=p.changes.length;out.warn=[];
       }
@@ -1222,21 +1233,27 @@ button.cal-cell{cursor:pointer}
   }
 
   /* 状態 */
+  function orderSet(arr){return RENT.map(function(x){return x[0];}).filter(function(n){return arr.indexOf(n)>=0;});}
   function summary(){
-    var n=Object.keys(A).filter(function(k){return valid(k)&&A[k].sports.length;}).length;
-    return "出席 "+n+"日";
+    var ks=Object.keys(A).filter(function(k){return valid(k)&&A[k].sports.length;});
+    var r=ks.filter(function(k){return A[k].rent.on&&A[k].rent.set.length;}).length;
+    return "出席 "+ks.length+"日"+(r?"・レンタル "+r+"日":"");
   }
 
   /* 自動保存（タップするたびに，その日だけ送る） */
   var pending={},saving=false,failed=false;
-  function queueSave(k){pending[k]=true;failed=false;setErr("");pump();syncBar();}   /* タップするたびに，その日だけ送る */
+  function queueSave(k){pending[k]=true;failed=false;setErr("");pump();syncBar();}
   function pump(){
     if(saving||failed||!ME)return;
     var keys=Object.keys(pending);
     if(!keys.length)return;
     var ch=keys.filter(function(k){var p=parse(k);return !isPast(p[0],p[1]);}).map(function(k){
-      var q=parse(k);
-      return {date:k,sports:A[k]?A[k].sports.slice():[],plan:optsOf(q[0],q[1]).map(function(o){return {sport:o.sport,name:o.name};})};
+      var a=A[k];
+      var p=parse(k);
+      return {date:k,options:optsOf(p[0],p[1]).map(function(o){return o.sport;}),sports:a?a.sports.slice():[],
+        rent:a&&a.rent.on?rentOut(a):[],
+        height:a&&a.rent.on?(a.rent.height||""):"",
+        bootSize:a&&a.rent.on?(a.rent.boot||""):""};
     });
     pending={};
     if(!ch.length){syncBar();return;}
@@ -1266,7 +1283,6 @@ button.cal-cell{cursor:pointer}
     bar.className="attbar"+(failed?" fail":busyNow?" busy":"");
     $("attspin").hidden=!(busyNow&&!failed);
     $("attst").textContent=failed?"保存できていません．電波を確認して「再試行」を押してください．":busyNow?"保存中です．終わるまで画面を閉じないでください．":summary();
-    $("attsave").textContent="再試行";
     $("attsave").hidden=!failed;
   }
   function redrawCal(){if(window.calRender)window.calRender();}
@@ -1301,52 +1317,136 @@ button.cal-cell{cursor:pointer}
     fillNames();
   }
 
-  /* タップするたびに：（なし）→ 全日 → 午前のみ → 午後のみ → 取り消し */
-  function stateOf(k,sp){
-    var a=A[k]?A[k].sports:[];
-    var am=a.indexOf(sid(sp,"午前"))>=0,pm=a.indexOf(sid(sp,"午後"))>=0;
-    return am&&pm?"全日":am?"午前のみ":pm?"午後のみ":"";
-  }
-  function cycle(k,sp){
-    var cur=stateOf(k,sp),nx=cur===""?"全日":cur==="全日"?"午前のみ":cur==="午前のみ"?"午後のみ":"";
-    var keep=(A[k]?A[k].sports:[]).filter(function(x){return x.indexOf(sp+"|")!==0;});
-    if(nx==="全日"||nx==="午前のみ")keep.push(sid(sp,"午前"));
-    if(nx==="全日"||nx==="午後のみ")keep.push(sid(sp,"午後"));
-    if(keep.length)A[k]={sports:keep};else delete A[k];
-  }
-
-  /* クロスとジャンプの両方がある日だけ，種目ごとのボタンを出す（押すたびに同じ順で切り替わる） */
   function renderPanel(){
     var P=$("attpanel");P.textContent="";
     if(!SEL)return;
     var p=parse(SEL),m=p[0],d=p[1],k=SEL;
     var opts=optsOf(m,d);
-    if(opts.length<2)return;
+    if(!opts.length)return;
     var card=mk("div","",P,"card attcard");
     mk("h3",label(m,d),card);
-    mk("p","出席する種目をタップ．押すたびに「全日 → 午前のみ → 午後のみ → 取り消し」と変わります．",card,"q");
-    var sr=mk("div","",card,"row2");
-    opts.forEach(function(o){
-      var st=stateOf(k,o.sport);
-      var b=mk("button",o.name+"："+(st||"出席しない"),sr,"fchip");b.type="button";
-      b.setAttribute("aria-pressed",String(!!st));
-      b.onclick=function(){cycle(k,o.sport);refresh();queueSave(k);};
+    var a=A[k];
+    if(opts.length>1){
+      mk("p","どちらに出席しますか？",card,"q");
+      var sr=mk("div","",card,"row2");
+      opts.forEach(function(o){
+        var on=!!a&&a.sports.indexOf(o.sport)>=0;
+        var b=mk("button",o.name,sr,"fchip");b.type="button";
+        b.setAttribute("aria-pressed",String(on));
+        b.onclick=function(){
+          if(on){delete A[k];}
+          else{
+            if(!A[k])A[k]={sports:[],rent:{on:false,set:[],size:{}}};
+            A[k].sports=[o.sport];
+          }
+          refresh();queueSave(k);
+        };
+      });
+    }else{
+      mk("p",opts[0].name,card,"small");
+    }
+    if(!a||!a.sports.length)return;
+
+    mk("p","レンタルを使いますか？",card,"q");
+    var yn=mk("div","",card,"row2");
+    [["なし",false],["あり",true]].forEach(function(o){
+      var b=mk("button",o[0],yn,"fchip");b.type="button";
+      b.setAttribute("aria-pressed",String(a.rent.on===o[1]));
+      b.onclick=function(){
+        if(a.rent.on===o[1])return;
+        a.rent.on=o[1];if(!o[1]){a.rent.set=[];a.rent.size={};a.rent.height="";a.rent.boot="";}
+        refresh();queueSave(k);
+      };
     });
+    if(a.rent.on){
+      var ch=mk("div","",card,"row2");ch.style.marginTop="10px";
+      RENT.forEach(function(it){
+        var has=a.rent.set.indexOf(it[0])>=0;
+        var b=mk("button",it[0]+" "+it[1].toLocaleString("ja-JP")+"円",ch,"fchip");b.type="button";
+        b.setAttribute("aria-pressed",String(has));
+        b.onclick=function(){
+          a.rent.set=orderSet(has?a.rent.set.filter(function(n){return n!==it[0];}):a.rent.set.concat(it[0]));
+          if(has){delete a.rent.size[it[0]];if(it[0]==="スキーセット")SETP.forEach(function(x){delete a.rent.size["セット"+x];});}
+          if(a.rent.set.indexOf("ブーツ")<0&&a.rent.set.indexOf("スキーセット")<0)a.rent.boot="";
+          refresh();queueSave(k);
+        };
+      });
+      /* 身長の入力と注意文 */
+      var hb=mk("div","",card,"szrow");
+      mk("span","身長",hb);
+      var hi=mk("input","",hb);
+      hi.type="text";hi.inputMode="decimal";hi.maxLength=5;hi.placeholder="例 170";
+      hi.value=a.rent.height||"";
+      hi.setAttribute("aria-label","身長（cm）");
+      mk("span","cm",hb);
+      var ht=null;
+      hi.oninput=function(){
+        var v=hi.value.replace(/[０-９．]/g,function(c){return c==="．"?".":String.fromCharCode(c.charCodeAt(0)-0xFEE0);}).replace(/[^0-9.]/g,"");
+        if(v!==hi.value)hi.value=v;
+        a.rent.height=v;
+        clearTimeout(ht);ht=setTimeout(function(){ht=null;queueSave(k);},800);
+      };
+      hi.onblur=function(){if(ht){clearTimeout(ht);ht=null;queueSave(k);}};
+      /* ブーツサイズは、ブーツかスキーセットを選んだときだけ表示 */
+      if(a.rent.set.indexOf("ブーツ")>=0||a.rent.set.indexOf("スキーセット")>=0){
+      var bb=mk("div","",card,"szrow");
+      mk("span","ブーツサイズ",bb);
+      var bi=mk("input","",bb);
+      bi.type="text";bi.inputMode="decimal";bi.maxLength=5;bi.placeholder="例 26.5";
+      bi.value=a.rent.boot||"";
+      bi.setAttribute("aria-label","ブーツサイズ（cm）");
+      mk("span","cm",bb);
+      var bt=null;
+      bi.oninput=function(){
+        var v=bi.value.replace(/[０-９．]/g,function(c){return c==="．"?".":String.fromCharCode(c.charCodeAt(0)-0xFEE0);}).replace(/[^0-9.]/g,"");
+        if(v!==bi.value)bi.value=v;
+        a.rent.boot=v;
+        clearTimeout(bt);bt=setTimeout(function(){bt=null;queueSave(k);},800);
+      };
+      bi.onblur=function(){if(bt){clearTimeout(bt);bt=null;queueSave(k);}};
+      }
+      var n1=mk("p","スキーの長さやポールの長さがわからない人は，身長から長さを判断します．",card,"small");
+      n1.style.marginTop="8px";
+      var n2=mk("p","※身長や在庫の状況によっては，適正な長さをご用意できない可能性があります．",card,"small");
+      n2.style.color="var(--accent-text)";n2.style.fontWeight="700";
+      sizeKeys(a.rent.set).forEach(function(sk){
+        var n=sk.key;
+        var row=mk("div","",card,"szrow");
+        mk("span",sk.label,row);
+        var inp=mk("input","",row);
+        inp.type="text";inp.inputMode="decimal";inp.maxLength=6;inp.placeholder="サイズ";
+        inp.value=a.rent.size[n]||"";
+        inp.setAttribute("aria-label",sk.label+"のサイズ（cm）");
+        mk("span","cm",row);
+        var t=null;
+        inp.oninput=function(){
+          var v=inp.value.replace(/[０-９．]/g,function(c){return c==="．"?".":String.fromCharCode(c.charCodeAt(0)-0xFEE0);}).replace(/[^0-9.]/g,"");
+          if(v!==inp.value)inp.value=v;
+          a.rent.size[n]=v;
+          clearTimeout(t);t=setTimeout(function(){t=null;queueSave(k);},800);
+        };
+        inp.onblur=function(){if(t){clearTimeout(t);t=null;queueSave(k);}};
+      });
+    }
   }
 
-  /* カレンダーから呼ばれる：種目が1つの日は，日付をタップするだけで切り替わる */
+  /* カレンダーから呼ばれる */
   function tap(m,d){
     setErr("");
-    if(SRV_OLD){setErr(OLD_MSG);return;}
     var opts=optsOf(m,d);
     if(!opts.length){SEL=null;renderPanel();flash("大会・出張の日は選べません．");return;}
     if(!ME){setErr("先に，名前を選んでください．");$("attbox").scrollIntoView({block:"nearest"});return;}
     if(isPast(m,d)){flash("過ぎた日は変更できません．");return;}
     var k=keyOf(m,d);
     if(opts.length===1){
-      cycle(k,opts[0].sport);SEL=null;queueSave(k);
+      if(!A[k]){A[k]={sports:[opts[0].sport],rent:{on:false,set:[],size:{}}};SEL=k;queueSave(k);}
+      else if(SEL!==k){SEL=k;}
+      else{delete A[k];SEL=null;queueSave(k);}
     }else{
-      SEL=(SEL===k)?null:k;
+      /* クロス・ジャンプ両方ある日：選ぶまで出席にはしない．出席済みの日をもう一度タップで取り消し */
+      if(SEL!==k){SEL=k;}
+      else if(A[k]){delete A[k];SEL=null;queueSave(k);}
+      else{SEL=null;}
     }
     renderPanel();syncBar();
     if(SEL)focusPanel();
@@ -1362,13 +1462,9 @@ button.cal-cell{cursor:pointer}
   function badge(m,d){
     var a=A[keyOf(m,d)];
     if(!a||!a.sports.length)return "";
-    var opts=optsOf(m,d),multi=opts.length>1,h="";
-    opts.forEach(function(o){
-      var am=a.sports.indexOf(sid(o.sport,"午前"))>=0,pm=a.sports.indexOf(sid(o.sport,"午後"))>=0;
-      if(!am&&!pm)return;
-      h+='<span class="cal-att">○'+(multi?sportMark(o.sport):"")+(am&&pm?"終日":am?"午前":"午後")+'</span>';
-    });
-    return '<span class="cal-atts">'+h+'</span>';
+    var multi=optsOf(m,d).length>1;
+    var t="○"+(multi?sportMark(a.sports[0]):"出席")+(a.rent.on&&a.rent.set.length?"貸":"");
+    return '<span class="cal-att">'+t+'</span>';
   }
 
   /* 名前の選択・登録 */
@@ -1380,8 +1476,15 @@ button.cal-cell{cursor:pointer}
       if(!verOk(r)){setErr(OLD_MSG);syncBar();return;}
       A={};
       Object.keys(r.dates||{}).forEach(function(k){
-        var p=parse(k),ok=allIds(p[0],p[1]),sp=(r.dates[k]||[]).filter(function(x){return ok.indexOf(x)>=0;});
-        if(sp.length)A[k]={sports:sp};
+        var p=parse(k),sp=(r.dates[k]||[]).filter(function(x){return optsOf(p[0],p[1]).some(function(o){return o.sport===x;});});
+        if(!sp.length)return;
+        var it=(r.rentals&&r.rentals[k])||[],names=[],size={};
+        it.forEach(function(x){
+          var n=typeof x==="string"?x:x.n;
+          if(x&&x.set){if(names.indexOf("スキーセット")<0)names.push("スキーセット");if(x.s)size["セット"+n]=String(x.s);return;}
+          names.push(n);if(x&&x.s)size[n]=String(x.s);});
+        var hh=(r.heights&&r.heights[k])||"",bb=(r.bootSizes&&r.bootSizes[k])||"";
+        A[k]={sports:sp,rent:{on:names.length>0||!!hh||!!bb,set:orderSet(names),size:size,height:String(hh),boot:String(bb)}};
       });
       SEL=null;refresh();
     }).catch(function(e){if(ME!==who)return;setErr(e.message);syncBar();});
@@ -1417,31 +1520,13 @@ button.cal-cell{cursor:pointer}
   window.addEventListener("beforeunload",function(e){if(saving||Object.keys(pending).length){e.preventDefault();e.returnValue="";}});
   window.ATT={tap:tap,cls:cls,badge:badge,sync:syncBar};
 
-  /* ページを開いたとき，このページの日程をスプレッドシートの「日程」シートに合わせてもらう
-     （足した日は足され，消した日は外れ，名前を変えたら直る．前回と同じ内容なら，シートには触らず終わる） */
-  function syncSchedule(){
-    if(!ATT_API)return;
-    var seen={},items=[];
-    rows().forEach(function(r){
-      if(r[3]!=="practice"&&r[3]!=="camp")return;
-      var sp=r[6]||"クロス";
-      for(var d=r[1];d<=r[2];d++){
-        var k=r[0]+"/"+d+"|"+sp,it=seen[k];
-        if(it){if(it.name.indexOf(r[4])<0)it.name+="／"+r[4];}
-        else{it=seen[k]={date:r[0]+"/"+d,sport:sp,name:r[4]};items.push(it);}
-      }
-    });
-    if(items.length)api("sync",{items:items},true).catch(function(){});
-  }
-
   /* 起動 */
   renderPicker();
   api("members").then(function(r){
     MEMBERS=r.members||[];
-    if(!verOk(r)){SRV_OLD=true;setErr(OLD_MSG);}
+    if(!verOk(r))setErr(OLD_MSG);
     lsDel("throb_att_me");
     renderPicker();
-    if(!SRV_OLD)syncSchedule();
   }).catch(function(e){setErr("名簿を読み込めませんでした．"+e.message);});
   redrawCal();
   syncBar();
