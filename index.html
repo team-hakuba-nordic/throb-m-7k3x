@@ -4,7 +4,7 @@
    日程を足すときは，この中に1行足すだけです． */
 var THROB_DATA = [
     [12,5,6,    "practice","白馬クロス","白馬","クロス"],
-    [12,12,13,  "practice","白馬クロス","白馬","クロス"],
+    [12,12,13,  "practice","白馬クロス","栂池高原","クロス"],
     [12,14,20,  "camp",    "美瑛クロス","美瑛","クロス"],
     [12,21,24,  "camp",    "北海道ジャンプ","北海道","ジャンプ"],
     [12,26,27,  "practice","白馬クロス","白馬","クロス"],
@@ -40,6 +40,8 @@ var ENDPOINT='https://script.google.com/macros/s/AKfycbyEz-u9W7ap2WnioHAVbgOfy3U
 var KEY='throb2026';
 var WD=['日','月','火','水','木','金','土'];
 var DETAIL={
+'12/12':{place:'栂池高原スキー場上部',am:'<span class="mtag">クラシカル</span>練習',pm:'<span class="mtag sk">スケーティング</span>練習',eve:'—'},
+'12/13':{place:'栂池高原スキー場上部',am:'<span class="mtag">クラシカル</span>練習',pm:'<span class="mtag sk">スケーティング</span>練習',eve:'—'},
 '12/14':{am:'<span class="mtag">クラシカル</span>技術練習＋持久走',pm:'<span class="mtag sk">スケーティング</span>技術練習＋持久走',eve:'エクササイズ・動画チェック'},
 '12/15':{am:'<span class="mtag">クラシカル</span>技術練習＋持久走',pm:'<span class="mtag sk">スケーティング</span>技術練習＋持久走',eve:'エクササイズ・動画チェック'},
 '12/16':{am:'<span class="mtag">クラシカル</span>技術練習＋インターバル（スピード練習）',pm:'休み',eve:'エクササイズ・動画チェック'},
@@ -100,7 +102,7 @@ function renderDetail(){
  var h='<p class="mgmeta">'+esc(g.place||'')+(g.place?'・':'')+typeLabel(g)+'・'+esc(g.sport)+'</p>';
  g.dates.forEach(function(dt){
   var det=DETAIL[dkey(dt.m,dt.d)]||{am:'メニューは準備中です。',pm:'メニューは準備中です。',eve:'—'};
-  h+='<div class="daycard"><h4>'+esc(fmt(dt.m,dt.d))+'</h4><div class="mrow"><span>午前</span><div>'+det.am+'</div></div><div class="mrow"><span>午後</span><div>'+det.pm+'</div></div><div class="mrow"><span>夕方・夜</span><div>'+det.eve+'</div></div>'+participantHTML(dt.m,dt.d,g.sport)+'</div>';
+  h+='<div class="daycard"><h4>'+esc(fmt(dt.m,dt.d))+'</h4>'+(det.place?'<p class="mgmeta">場所：'+esc(det.place)+'</p>':'')+'<div class="mrow"><span>午前</span><div>'+det.am+'</div></div><div class="mrow"><span>午後</span><div>'+det.pm+'</div></div><div class="mrow"><span>夕方・夜</span><div>'+det.eve+'</div></div>'+participantHTML(dt.m,dt.d,g.sport)+'</div>';
  });
  c.innerHTML=h;
 }
