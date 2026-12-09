@@ -120,28 +120,36 @@ function normalizeSummary(res){
  return out;
 }
 function readCache(){
- try{var raw=sessionStorage.getItem(CACHE_KEY);if(!raw)return null;var c=JSON.parse(raw);if(!c||!c.data)return null;return c;}catch(e){return null;}
+ try{var raw=localStorage.getItem(CACHE_KEY)||sessionStorage.getItem(CACHE_KEY);if(!raw)return null;var c=JSON.parse(raw);if(!c||!c.data)return null;return c;}catch(e){return null;}
 }
-function writeCache(data){try{sessionStorage.setItem(CACHE_KEY,JSON.stringify({t:Date.now(),data:data}));}catch(e){}}
-function clearCache(){try{sessionStorage.removeItem(CACHE_KEY);}catch(e){}}
+function writeCache(data){var v=JSON.stringify({t:Date.now(),data:data});try{localStorage.setItem(CACHE_KEY,v);}catch(e){}try{sessionStorage.setItem(CACHE_KEY,v);}catch(e){}}
+function clearCache(){try{localStorage.removeItem(CACHE_KEY);}catch(e){}try{sessionStorage.removeItem(CACHE_KEY);}catch(e){}}
 function aggregateMine(members){
- var out={},done=0,i=0,batches=0;
- function one(mem){
-  return api('mine',{row:mem.row,name:mem.name}).then(function(res){
-   var dates=res.dates||{};Object.keys(dates).forEach(function(k){var sports=(dates[k]||[]).filter(Boolean);if(!sports.length)return;(out[k]=out[k]||[]).push({name:mem.name,org:mem.org||'',sports:sports});});
-  }).catch(function(){}).then(function(){done++;setStatus('参加者一覧を読み込み中… '+done+' / '+members.length);});
- }
- function next(){
-  if(i>=members.length)return Promise.resolve(out);
-  var batch=members.slice(i,i+8);i+=8;batches++;
-  return Promise.all(batch.map(one)).then(function(){summaryByDate=out;if(batches%3===0)renderDetail();return next();});
- }
- return next();
+ var out={},done=0,i=0,active=0;
+ return new Promise(function(resolve){
+  function launch(){
+   while(active<12&&i<members.length){
+    (function(mem){
+     active++;
+     api('mine',{row:mem.row,name:mem.name}).then(function(res){
+      var dates=res.dates||{};Object.keys(dates).forEach(function(k){var sports=(dates[k]||[]).filter(Boolean);if(!sports.length)return;(out[k]=out[k]||[]).push({name:mem.name,org:mem.org||'',sports:sports});});
+     }).catch(function(){}).then(function(){
+      active--;done++;summaryByDate=out;
+      setStatus('参加者一覧を読み込み中… '+done+' / '+members.length);
+      if(done%24===0)renderDetail();
+      if(done>=members.length)resolve(out);else launch();
+     });
+    })(members[i++]);
+   }
+   if(!members.length)resolve(out);
+  }
+  launch();
+ });
 }
-function loadSummary(force){
+function loadSummary(force,background){
  if(loading)return loadPromise;
  if(summaryByDate&&!force)return Promise.resolve(summaryByDate);
- loading=true;setStatus('参加者一覧を読み込み中…');
+ loading=true;setStatus(background&&summaryByDate?'参加者一覧を表示中（更新中…）':'参加者一覧を読み込み中…');
  loadPromise=api('summary',{}).then(function(res){var n=normalizeSummary(res);if(!n)throw new Error('summaryなし');return n;})
  .catch(function(){return api('members',{}).then(function(res){return aggregateMine(res.members||[]);});})
  .then(function(out){summaryByDate=out;writeCache(out);loading=false;setStatus('参加者一覧を表示中（'+timeStr()+'更新）');renderAll();return out;})
@@ -152,7 +160,8 @@ function ensureSummary(){
  var c=readCache();
  if(c){
   summaryByDate=c.data;renderAll();
-  if(Date.now()-c.t<5*60*1000){setStatus('参加者一覧を表示中（'+timeStr()+'更新）');return;}
+  if(Date.now()-c.t<60*1000){setStatus('参加者一覧を表示中（'+timeStr()+'更新）');return;}
+  loadSummary(true,true);return;
  }
  loadSummary(true);
 }
@@ -186,4 +195,5 @@ document.addEventListener('click',function(e){
 var attst=el('attst');
 if(attst&&window.MutationObserver){new MutationObserver(function(){if(attst.textContent.indexOf('保存しました')>=0)scheduleRefresh();}).observe(attst,{childList:true,characterData:true,subtree:true});}
 renderAll();
+setTimeout(function(){if(!summaryByDate)loadSummary(false,true);},2000);
 })();</script> <script>!function(){function go(id){var sc=document.getElementById("sc"),el=document.getElementById(id);if(!sc||!el)return;var y=el.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-12;sc.scrollTo({top:y,behavior:"smooth"});el.setAttribute("tabindex","-1");el.focus({preventScroll:true})}document.addEventListener("click",function(e){var a=e.target.closest?e.target.closest("[data-scrollto]"):null;if(a){e.preventDefault();go(a.getAttribute("data-scrollto"))}});document.addEventListener("keydown",function(e){if(e.key!=="Enter"&&e.key!==" ")return;var a=e.target.closest?e.target.closest("[data-scrollto]"):null;if(a){e.preventDefault();go(a.getAttribute("data-scrollto"))}})}()</script> </body></html>
