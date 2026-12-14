@@ -95,11 +95,28 @@ function statusGroups(list){
  });
  return h;
 }
-function participantHTML(m,d,sport){
+function eventSplitList(list,m,d,sport,g){
+ if(!g)return list;
+ var dayGroups=groups.filter(function(x){return x.sport===sport&&x.dates.some(function(dt){return dt.m===m&&dt.d===d;});});
+ if(dayGroups.length<2)return list;
+ var campNames={};
+ dayGroups.forEach(function(x){
+  if(x.type!=='camp')return;
+  x.dates.forEach(function(dt){
+   if(dt.m===m&&dt.d===d)return;
+   daySummary(dt.m,dt.d,sport).list.forEach(function(e){campNames[e.name]=1;});
+  });
+ });
+ if(!Object.keys(campNames).length)return list;
+ if(g.type==='camp')return list.filter(function(x){return campNames[x.name];});
+ return list.filter(function(x){return !campNames[x.name];});
+}
+function participantHTML(m,d,sport,g){
  if(!summaryByDate)return '<div class="attbox2"><p class="attcounts2"><b>参加者一覧</b>　読み込み中…</p></div>';
  var s=daySummary(m,d,sport);
- var coaches=s.list.filter(isCoach);
- var members=s.list.filter(function(x){return !isCoach(x);});
+ var list=eventSplitList(s.list,m,d,sport,g);
+ var coaches=list.filter(isCoach);
+ var members=list.filter(function(x){return !isCoach(x);});
  var am=members.filter(function(x){return x.status!=='午後のみ';}).length;
  var pm=members.filter(function(x){return x.status!=='午前のみ';}).length;
  var full=members.filter(function(x){return x.status==='全日';}).length;
@@ -119,7 +136,7 @@ function renderDetail(){
  g.dates.forEach(function(dt){
   var key=(g.type==='practice'&&g.name==='白馬クロス')?'H:'+dkey(dt.m,dt.d):dkey(dt.m,dt.d);
   var det=DETAIL[key]||DETAIL[dkey(dt.m,dt.d)]||{am:'メニューは準備中です。',pm:'メニューは準備中です。',eve:'—'};
-  h+='<div class="daycard"><h4>'+esc(fmt(dt.m,dt.d))+'</h4>'+(det.place?'<p class="mgmeta">場所：'+esc(det.place)+'</p>':'')+'<div class="mrow"><span>午前</span><div>'+det.am+'</div></div><div class="mrow"><span>午後</span><div>'+det.pm+'</div></div><div class="mrow"><span>夕方・夜</span><div>'+det.eve+'</div></div>'+participantHTML(dt.m,dt.d,g.sport)+'</div>';
+  h+='<div class="daycard"><h4>'+esc(fmt(dt.m,dt.d))+'</h4>'+(det.place?'<p class="mgmeta">場所：'+esc(det.place)+'</p>':'')+'<div class="mrow"><span>午前</span><div>'+det.am+'</div></div><div class="mrow"><span>午後</span><div>'+det.pm+'</div></div><div class="mrow"><span>夕方・夜</span><div>'+det.eve+'</div></div>'+participantHTML(dt.m,dt.d,g.sport,g)+'</div>';
  });
  c.innerHTML=h;
 }
