@@ -72,11 +72,15 @@ var THROB_DATA = [
     [2,20,21,   "practice","白馬クロス","白馬","クロス"],
     [2,27,28,   "practice","白馬クロス","白馬","クロス"],
 
-    [3,1,8,     "event",   "東医体"],
+    [3,3,3,"event","東医大ロング","東医大","ロング"],
     [3,6,6,     "practice","白馬クロス","白馬","クロス"],
     [3,7,7,     "race",    "タイムレース（開催を検討中）"],
+    [3,9,9,"event","東医大ショート","東医大","ショート"],
+    [3,10,10,"event","東医大リレー","東医大","リレー"],
     [3,13,13,   "practice","白馬クロス","白馬","クロス"],
     [3,14,16,   "event",   "全国公"],
+    [3,18,18,"event","関東大会ショート","関東大会","ショート"],
+    [3,19,19,"event","関東大会リレー","関東大会","リレー"],
     [3,20,21,   "practice","白馬クロス","白馬","クロス"],
     [3,20,20,   "race",    "ラストレース"],
     [3,21,21,   "practice","ツアー"]
@@ -366,6 +370,9 @@ if(attst&&window.MutationObserver){new MutationObserver(function(){if(attst.text
 renderAll();
 setTimeout(function(){if(!summaryByDate)loadSummary(false,true);},2000);
 })();</script> <script>!function(){function go(id){var sc=document.getElementById("sc"),el=document.getElementById(id);if(!sc||!el)return;var y=el.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-12;sc.scrollTo({top:y,behavior:"smooth"});el.setAttribute("tabindex","-1");el.focus({preventScroll:true})}document.addEventListener("click",function(e){var a=e.target.closest?e.target.closest("[data-scrollto]"):null;if(a){e.preventDefault();go(a.getAttribute("data-scrollto"))}});document.addEventListener("keydown",function(e){if(e.key!=="Enter"&&e.key!==" ")return;var a=e.target.closest?e.target.closest("[data-scrollto]"):null;if(a){e.preventDefault();go(a.getAttribute("data-scrollto"))}})}()</script> </body></html>
+
+
+
 
 
 
