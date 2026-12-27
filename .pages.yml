@@ -1,41 +1,64 @@
 # Pages CMS の設定ファイル（会員ページ）
-# 練習会・合宿・大会の日程は，throb-hp の「スケジュール」で編集します．
+# 一般ページと会員ページの予定は，どちらもこの「スケジュール」で編集します．
 content:
-  - name: duties
-    label: スタッフ予定
+  - name: schedule
+    label: スケジュール
     type: file
-    path: data/duties.json
+    path: data/schedule.json
     format: json
     fields:
-      - name: duties
+      - name: events
         label: 予定
         type: object
         list:
           collapsible:
             collapsed: true
-            summary: "{date}　{staff}　{task}"
+            summary: "{start}　{title}　{staff}"
         fields:
-          - name: staff
-            label: スタッフ
-            type: reference
-            required: true
-            description: "名前がないときは、先に左の「スタッフ」で追加して保存してください。"
-            options: { collection: staff, value: "{fields.name}", label: "{fields.name}", search: "fields.name,fullname" }
-          - { name: date, label: 日付, type: date, required: true, description: "2026年12月から2027年3月までの予定が表示されます。" }
+          - { name: title, label: 行事名・内容, type: string, required: true, description: "例：白馬クロス、グループレッスン。会員の名前は書かないでください。" }
+          - { name: start, label: 開始日, type: date, required: true, description: "2026年12月から2027年3月までの予定が表示されます。" }
           - { name: end, label: 終了日（1日だけなら空欄）, type: date, default: "" }
-          - { name: bookable, label: 会員の出席登録を受け付ける, type: boolean, default: true, description: "オンにすると、カレンダーと練習メニューに載り、会員が出席を登録できます。" }
+          - name: type
+            label: 種類
+            type: select
+            required: true
+            default: practice
+            description: "練習会と合宿は、会員が出席を登録できます。"
+            options:
+              values:
+                - { value: practice, label: 練習会 }
+                - { value: camp, label: 合宿 }
+                - { value: race, label: タイムレース }
+                - { value: event, label: 大会・出張 }
+                - { value: staff, label: スタッフの予定（出席の受付なし・会員ページだけ） }
+          - { name: public, label: 一般ページにも公開する, type: boolean, default: false, description: "オフにすると、会員ページだけに表示されます。" }
+          - name: staff
+            label: 担当スタッフ（なくても可）
+            type: reference
+            description: "平日の臨時練習などで選びます。名前がないときは、先に左の「スタッフ」で追加して保存してください。"
+            options: { collection: staff, multiple: true, value: "{fields.name}", label: "{fields.name}", search: "fields.name,fullname" }
+          - { name: place, label: 会場, type: string, description: "例：白馬" }
           - name: sport
             label: 競技
             type: select
-            description: "出席の登録に使います。"
+            description: "出席の登録に使います。空欄のときはクロスになります。"
             options:
-              values: [クロス, ジャンプ, コンバインド]
-          - { name: task, label: 内容, type: string, description: "例：グループレッスン" }
-          - { name: place, label: 場所, type: string, description: "例：白馬" }
-          - { name: time, label: 時間, type: string, description: "例：9:00〜12:00、終日" }
-          - { name: menu_am, label: 練習メニュー（午前）, type: text }
-          - { name: menu_pm, label: 練習メニュー（午後）, type: text }
-          - { name: menu_eve, label: 練習メニュー（夕方・夜）, type: text }
+              values: [クロス, ジャンプ, コンバインド, ロング, ショート, リレー]
+          - { name: time, label: 時間, type: string, description: "例：9:00〜12:00" }
+          - { name: note, label: 備考, type: text }
+          - name: menus
+            label: 練習メニュー（会員ページだけに表示）
+            type: object
+            list:
+              collapsible:
+                collapsed: true
+                summary: "{date}　{am}"
+            fields:
+              - { name: date, label: 日付（空欄なら全日程で同じ）, type: date, default: "" }
+              - { name: am, label: 午前, type: text, description: "「クラシカル：技術練習」のように書くと、走法に色が付きます。" }
+              - { name: pm, label: 午後, type: text }
+              - { name: eve, label: 夕方・夜, type: text }
+              - { name: place, label: 集合場所など, type: string }
 
   - name: staff
     label: スタッフ
