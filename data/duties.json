@@ -1,0 +1,111 @@
+{
+  "duties": [
+    {
+      "staff": "上村",
+      "date": "2026-12-31",
+      "task": "十大戦",
+      "bookable": false
+    },
+    {
+      "staff": "永峯",
+      "date": "2026-12-31",
+      "task": "十大戦",
+      "bookable": false
+    },
+    {
+      "staff": "永峯",
+      "date": "2027-01-01",
+      "task": "十大戦",
+      "bookable": false
+    },
+    {
+      "staff": "上村",
+      "date": "2027-01-02",
+      "task": "十大戦",
+      "bookable": false
+    },
+    {
+      "staff": "上村",
+      "date": "2027-01-03",
+      "task": "プライベートレッスン",
+      "time": "終日",
+      "bookable": false
+    },
+    {
+      "staff": "永峯",
+      "date": "2027-01-03",
+      "end": "2027-01-20",
+      "task": "コンチネンタルカップ帯同",
+      "bookable": false
+    },
+    {
+      "staff": "上村",
+      "date": "2027-01-20",
+      "task": "ジャンプ",
+      "place": "白馬",
+      "sport": "ジャンプ",
+      "time": "終日",
+      "bookable": true
+    },
+    {
+      "staff": "上村",
+      "date": "2027-01-21",
+      "task": "プライベート・グループレッスン",
+      "time": "終日",
+      "bookable": false
+    },
+    {
+      "staff": "永峯",
+      "date": "2027-01-21",
+      "task": "ジャンプ",
+      "place": "白馬",
+      "sport": "ジャンプ",
+      "time": "終日",
+      "bookable": true
+    },
+    {
+      "staff": "永峯",
+      "date": "2027-01-22",
+      "task": "ジャンプ",
+      "place": "白馬",
+      "sport": "ジャンプ",
+      "time": "終日",
+      "bookable": true
+    },
+    {
+      "staff": "永峯",
+      "date": "2027-01-25",
+      "task": "高校選抜帯同",
+      "bookable": false
+    },
+    {
+      "staff": "永峯",
+      "date": "2027-01-26",
+      "task": "高校選抜帯同",
+      "bookable": false
+    },
+    {
+      "staff": "上村",
+      "date": "2027-01-27",
+      "task": "ジャンプ",
+      "place": "白馬",
+      "sport": "ジャンプ",
+      "time": "終日",
+      "bookable": true
+    },
+    {
+      "staff": "永峯",
+      "date": "2027-01-28",
+      "task": "コンバインド全日本選手権帯同",
+      "sport": "コンバインド",
+      "bookable": true
+    },
+    {
+      "staff": "永峯",
+      "date": "2027-01-29",
+      "task": "コンバインド全日本選手権帯同",
+      "sport": "コンバインド",
+      "bookable": true
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+# Pages CMS の設定ファイル（会員ページ）
+# 練習会・合宿・大会の日程は，throb-hp の「スケジュール」で編集します．
+content:
+  - name: duties
+    label: スタッフ予定
+    type: file
+    path: data/duties.json
+    format: json
+    fields:
+      - name: duties
+        label: 予定
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{date}　{staff}　{task}"
+        fields:
+          - name: staff
+            label: スタッフ
+            type: reference
+            required: true
+            description: "名前がないときは、先に左の「スタッフ」で追加して保存してください。"
+            options: { collection: staff, value: "{fields.name}", label: "{fields.name}", search: "fields.name,fullname" }
+          - { name: date, label: 日付, type: date, required: true, description: "2026年12月から2027年3月までの予定が表示されます。" }
+          - { name: end, label: 終了日（1日だけなら空欄）, type: date, default: "" }
+          - { name: bookable, label: 会員の出席登録を受け付ける, type: boolean, default: true, description: "オンにすると、カレンダーと練習メニューに載り、会員が出席を登録できます。" }
+          - name: sport
+            label: 競技
+            type: select
+            description: "出席の登録に使います。"
+            options:
+              values: [クロス, ジャンプ, コンバインド]
+          - { name: task, label: 内容, type: string, description: "例：グループレッスン" }
+          - { name: place, label: 場所, type: string, description: "例：白馬" }
+          - { name: time, label: 時間, type: string, description: "例：9:00〜12:00、終日" }
+          - { name: menu_am, label: 練習メニュー（午前）, type: text }
+          - { name: menu_pm, label: 練習メニュー（午後）, type: text }
+          - { name: menu_eve, label: 練習メニュー（夕方・夜）, type: text }
+
+  - name: staff
+    label: スタッフ
+    type: file
+    path: data/staff.json
+    format: json
+    list: true
+    fields:
+      - { name: name, label: 表示名, type: string, required: true, description: "予定に表示する名前です。例：上村。ほかの人と重ならないようにしてください。" }
+      - { name: fullname, label: 出席名簿の氏名, type: string, description: "出席の登録で使う氏名と同じ表記にします。参加者一覧で「コーチスタッフ」に分けるために使います。" }
+
+  - name: news
+    label: お知らせ
+    type: file
+    path: data/news.json
+    format: json
+    fields:
+      - name: news
+        label: お知らせ
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{date}　{text}"
+        fields:
+          - { name: date, label: 日付, type: date, required: true, description: "新しい順に並びます。" }
+          - { name: text, label: 本文, type: text, required: true }
+          - name: page
+            label: 押したときに開くページ（なくても可）
+            type: select
+            options:
+              values:
+                - { value: menu, label: 練習メニュー }
+                - { value: pass, label: 使い放題券 }
+                - { value: tuneup, label: チューンナップ }
+                - { value: order, label: アイテム注文 }
+                - { value: rental, label: レンタル }
+                - { value: results, label: リザルト }
+                - { value: videos, label: 練習動画 }
+          - { name: url, label: 外部サイトのURL（なくても可）, type: string, description: "https:// から始まるURLを入れます。" }
+
+  - name: results
+    label: リザルト
+    type: file
+    path: data/results.json
+    format: json
+    fields:
+      - name: races
+        label: レース
+        type: object
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{date}　{title}"
+        fields:
+          - { name: title, label: 見出し, type: string, required: true, description: "例：12/20美瑛タイムレース" }
+          - { name: date, label: 開催日, type: date, required: true }
+          - { name: place, label: 会場・行事名, type: string }
+          - { name: style, label: 走法, type: string, description: "例：スケーティング" }
+          - name: categories
+            label: 部門
+            type: object
+            list:
+              collapsible:
+                collapsed: true
+                summary: "{name}"
+            fields:
+              - { name: name, label: 部門名, type: string, required: true, description: "例：10kmの部" }
+              - { name: start, label: スタート時刻, type: string, description: "例：9:45" }
+              - { name: rows, label: 名前とタイム, type: text, required: true, description: "1行に1人ずつ、「名前 タイム」の形で入れます。例：白馬太郎 33:56.4。順位、トップ差、人数は自動で計算します。途中棄権は、タイムの代わりに DNF と入れます。" }
+          - { name: note, label: 補足, type: text }
