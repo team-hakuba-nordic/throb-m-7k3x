@@ -23,19 +23,19 @@ content:
             type: select
             required: true
             default: practice
-            description: "練習会と合宿は、会員が出席を登録できます。"
+            description: "練習会・臨時の練習・合宿は、会員が出席を登録できます。「スタッフの予定」以外は、一般ページにも表示されます。"
             options:
               values:
                 - { value: practice, label: 練習会 }
+                - { value: extra, label: 臨時の練習（平日の追加予約など） }
                 - { value: camp, label: 合宿 }
                 - { value: race, label: タイムレース }
                 - { value: event, label: 大会・出張 }
                 - { value: staff, label: スタッフの予定（出席の受付なし・会員ページだけ） }
-          - { name: public, label: 一般ページにも公開する, type: boolean, default: false, description: "オフにすると、会員ページだけに表示されます。" }
           - name: staff
             label: 担当スタッフ（なくても可）
             type: reference
-            description: "平日の臨時練習などで選びます。名前がないときは、先に左の「スタッフ」で追加して保存してください。"
+            description: "臨時の練習とスタッフの予定で選びます。名前がないときは、先に左の「スタッフ」で追加して保存してください。"
             options: { collection: staff, multiple: true, value: "{fields.name}", label: "{fields.name}", search: "fields.name,fullname" }
           - { name: place, label: 会場, type: string, description: "例：白馬" }
           - name: sport

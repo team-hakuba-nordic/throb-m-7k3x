@@ -65,7 +65,7 @@ var THROB_EVENTS=(function(){
  try{if(r)localStorage.setItem(key,JSON.stringify(r));else r=JSON.parse(localStorage.getItem(key)||"[]")}catch(e){}
  r=(r||[]).filter(function(x){return x&&x.title&&iso.test(x.start||"")});
  r.forEach(function(x){x.who=[].concat(x.staff||[]).filter(Boolean).join("・");
-  x.reserve=x.type==="practice"&&x.public!==true&&!!x.who}); /* 会員ページだけ＋担当スタッフあり＝追加予約の練習 */
+  x.reserve=x.type==="extra"}); /* 臨時の練習＝追加予約の練習 */
  return r.sort(function(a,b){return a.start<b.start?-1:a.start>b.start?1:0});
 })();
 var THROB_DATA=throbRows(THROB_EVENTS.filter(function(x){return !x.reserve}));

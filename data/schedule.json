@@ -5,7 +5,6 @@
       "start": "2026-12-05",
       "end": "2026-12-06",
       "type": "practice",
-      "public": true,
       "place": "白馬",
       "sport": "クロス"
     },
@@ -13,7 +12,6 @@
       "title": "白馬クロス",
       "start": "2026-12-12",
       "type": "practice",
-      "public": true,
       "place": "栂池高原",
       "sport": "クロス",
       "menus": [
@@ -29,7 +27,6 @@
       "title": "白馬クロス",
       "start": "2026-12-13",
       "type": "practice",
-      "public": true,
       "place": "栂池高原",
       "sport": "クロス",
       "menus": [
@@ -46,7 +43,6 @@
       "start": "2026-12-14",
       "end": "2026-12-20",
       "type": "camp",
-      "public": true,
       "place": "美瑛",
       "sport": "クロス",
       "menus": [
@@ -97,7 +93,6 @@
       "title": "白馬クロス",
       "start": "2026-12-19",
       "type": "practice",
-      "public": true,
       "place": "栂池高原",
       "sport": "クロス",
       "menus": [
@@ -114,7 +109,6 @@
       "start": "2026-12-21",
       "end": "2026-12-24",
       "type": "camp",
-      "public": true,
       "place": "北海道",
       "sport": "ジャンプ"
     },
@@ -123,7 +117,6 @@
       "start": "2026-12-26",
       "end": "2026-12-27",
       "type": "practice",
-      "public": true,
       "place": "白馬",
       "sport": "クロス"
     },
@@ -131,7 +124,6 @@
       "title": "白馬クロス",
       "start": "2026-12-28",
       "type": "practice",
-      "public": true,
       "place": "白馬",
       "sport": "クロス"
     },
@@ -139,15 +131,13 @@
       "title": "十大戦",
       "start": "2026-12-29",
       "end": "2026-12-31",
-      "type": "event",
-      "public": true
+      "type": "event"
     },
     {
       "title": "白馬クロス",
       "start": "2026-12-29",
       "end": "2026-12-30",
       "type": "practice",
-      "public": true,
       "place": "白馬",
       "sport": "クロス"
     },
@@ -155,7 +145,6 @@
       "title": "十大戦",
       "start": "2026-12-31",
       "type": "staff",
-      "public": false,
       "staff": [
         "上村"
       ]
@@ -164,7 +153,6 @@
       "title": "十大戦",
       "start": "2026-12-31",
       "type": "staff",
-      "public": false,
       "staff": [
         "永峯"
       ]
@@ -173,14 +161,12 @@
       "title": "十大戦",
       "start": "2027-01-01",
       "end": "2027-01-03",
-      "type": "event",
-      "public": true
+      "type": "event"
     },
     {
       "title": "十大戦",
       "start": "2027-01-01",
       "type": "staff",
-      "public": false,
       "staff": [
         "永峯"
       ]
@@ -189,7 +175,6 @@
       "title": "十大戦",
       "start": "2027-01-02",
       "type": "staff",
-      "public": false,
       "staff": [
         "上村"
       ]
@@ -198,7 +183,6 @@
       "title": "プライベートレッスン",
       "start": "2027-01-03",
       "type": "staff",
-      "public": false,
       "staff": [
         "上村"
       ],
@@ -209,7 +193,6 @@
       "start": "2027-01-03",
       "end": "2027-01-20",
       "type": "staff",
-      "public": false,
       "staff": [
         "永峯"
       ]
@@ -219,7 +202,6 @@
       "start": "2027-01-04",
       "end": "2027-01-08",
       "type": "camp",
-      "public": true,
       "place": "白馬",
       "sport": "クロス"
     },
@@ -227,23 +209,20 @@
       "title": "THROB TIME RACE",
       "start": "2027-01-09",
       "end": "2027-01-10",
-      "type": "race",
-      "public": true
+      "type": "race"
     },
     {
       "title": "白馬クロス",
       "start": "2027-01-16",
       "end": "2027-01-17",
       "type": "practice",
-      "public": true,
       "place": "白馬",
       "sport": "クロス"
     },
     {
       "title": "白馬ジャンプ",
       "start": "2027-01-20",
-      "type": "practice",
-      "public": false,
+      "type": "extra",
       "staff": [
         "上村"
       ],
@@ -255,7 +234,6 @@
       "title": "プライベート・グループレッスン",
       "start": "2027-01-21",
       "type": "staff",
-      "public": false,
       "staff": [
         "上村"
       ],
@@ -264,8 +242,7 @@
     {
       "title": "白馬ジャンプ",
       "start": "2027-01-21",
-      "type": "practice",
-      "public": false,
+      "type": "extra",
       "staff": [
         "永峯"
       ],
@@ -276,8 +253,7 @@
     {
       "title": "白馬ジャンプ",
       "start": "2027-01-22",
-      "type": "practice",
-      "public": false,
+      "type": "extra",
       "staff": [
         "永峯"
       ],
@@ -290,7 +266,6 @@
       "start": "2027-01-23",
       "end": "2027-01-24",
       "type": "practice",
-      "public": true,
       "place": "白馬",
       "sport": "クロス"
     },
@@ -299,7 +274,6 @@
       "start": "2027-01-23",
       "end": "2027-01-24",
       "type": "practice",
-      "public": true,
       "place": "野沢",
       "sport": "ジャンプ"
     },
@@ -307,7 +281,6 @@
       "title": "高校選抜帯同",
       "start": "2027-01-25",
       "type": "staff",
-      "public": false,
       "staff": [
         "永峯"
       ]
@@ -316,7 +289,6 @@
       "title": "高校選抜帯同",
       "start": "2027-01-26",
       "type": "staff",
-      "public": false,
       "staff": [
         "永峯"
       ]
@@ -324,8 +296,7 @@
     {
       "title": "白馬ジャンプ",
       "start": "2027-01-27",
-      "type": "practice",
-      "public": false,
+      "type": "extra",
       "staff": [
         "上村"
       ],
@@ -336,8 +307,7 @@
     {
       "title": "コンバインド全日本選手権帯同",
       "start": "2027-01-28",
-      "type": "practice",
-      "public": false,
+      "type": "extra",
       "staff": [
         "永峯"
       ],
@@ -346,8 +316,7 @@
     {
       "title": "コンバインド全日本選手権帯同",
       "start": "2027-01-29",
-      "type": "practice",
-      "public": false,
+      "type": "extra",
       "staff": [
         "永峯"
       ],
@@ -358,7 +327,6 @@
       "start": "2027-01-30",
       "end": "2027-01-31",
       "type": "practice",
-      "public": true,
       "place": "白馬",
       "sport": "クロス"
     },
@@ -367,7 +335,6 @@
       "start": "2027-02-01",
       "end": "2027-02-05",
       "type": "camp",
-      "public": true,
       "place": "白馬",
       "sport": "クロス"
     },
@@ -375,22 +342,19 @@
       "title": "THROB TIME RACE",
       "start": "2027-02-06",
       "end": "2027-02-07",
-      "type": "race",
-      "public": true
+      "type": "race"
     },
     {
       "title": "インカレサポート",
       "start": "2027-02-10",
       "end": "2027-02-17",
-      "type": "event",
-      "public": true
+      "type": "event"
     },
     {
       "title": "白馬クロス",
       "start": "2027-02-20",
       "end": "2027-02-21",
       "type": "practice",
-      "public": true,
       "place": "白馬",
       "sport": "クロス"
     },
@@ -399,7 +363,6 @@
       "start": "2027-02-27",
       "end": "2027-02-28",
       "type": "practice",
-      "public": true,
       "place": "白馬",
       "sport": "クロス"
     },
@@ -407,7 +370,6 @@
       "title": "東医大ロング",
       "start": "2027-03-03",
       "type": "event",
-      "public": true,
       "place": "東医大",
       "sport": "ロング"
     },
@@ -415,21 +377,18 @@
       "title": "白馬クロス",
       "start": "2027-03-06",
       "type": "practice",
-      "public": true,
       "place": "白馬",
       "sport": "クロス"
     },
     {
       "title": "タイムレース（開催を検討中）",
       "start": "2027-03-07",
-      "type": "race",
-      "public": true
+      "type": "race"
     },
     {
       "title": "東医大ショート",
       "start": "2027-03-09",
       "type": "event",
-      "public": true,
       "place": "東医大",
       "sport": "ショート"
     },
@@ -437,7 +396,6 @@
       "title": "東医大リレー",
       "start": "2027-03-10",
       "type": "event",
-      "public": true,
       "place": "東医大",
       "sport": "リレー"
     },
@@ -445,7 +403,6 @@
       "title": "白馬クロス",
       "start": "2027-03-13",
       "type": "practice",
-      "public": true,
       "place": "白馬",
       "sport": "クロス"
     },
@@ -453,14 +410,12 @@
       "title": "全国公",
       "start": "2027-03-14",
       "end": "2027-03-16",
-      "type": "event",
-      "public": true
+      "type": "event"
     },
     {
       "title": "関東大会ショート",
       "start": "2027-03-18",
       "type": "event",
-      "public": true,
       "place": "関東大会",
       "sport": "ショート"
     },
@@ -468,7 +423,6 @@
       "title": "関東大会リレー",
       "start": "2027-03-19",
       "type": "event",
-      "public": true,
       "place": "関東大会",
       "sport": "リレー"
     },
@@ -477,21 +431,18 @@
       "start": "2027-03-20",
       "end": "2027-03-21",
       "type": "practice",
-      "public": true,
       "place": "白馬",
       "sport": "クロス"
     },
     {
       "title": "ラストレース",
       "start": "2027-03-20",
-      "type": "race",
-      "public": true
+      "type": "race"
     },
     {
       "title": "ツアー",
       "start": "2027-03-21",
-      "type": "practice",
-      "public": true
+      "type": "practice"
     }
   ]
 }
