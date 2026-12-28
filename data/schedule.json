@@ -133,7 +133,6 @@
       "type": "practice",
       "place": "白馬",
       "sport": "クロス",
-      "time": "9:00-15:00",
       "staff": []
     },
     {
@@ -150,7 +149,6 @@
       "type": "practice",
       "place": "白馬",
       "sport": "クロス",
-      "time": "9:30-15:30",
       "staff": []
     },
     {
@@ -172,22 +170,17 @@
     {
       "title": "十大戦",
       "start": "2027-01-01",
-      "end": "2027-01-03",
-      "type": "event",
-      "staff": []
-    },
-    {
-      "title": "十大戦",
-      "start": "2027-01-01",
-      "type": "staff",
+      "type": "practice",
       "staff": [
         "永峯"
-      ]
+      ],
+      "place": "野沢",
+      "sport": "ジャンプ"
     },
     {
       "title": "十大戦",
       "start": "2027-01-02",
-      "type": "staff",
+      "type": "extra",
       "staff": [
         "上村"
       ]
@@ -224,6 +217,9 @@
       "start": "2027-01-09",
       "end": "2027-01-10",
       "type": "race",
+      "place": "白馬",
+      "sport": "クロス",
+      "time": "9:00~12:00",
       "staff": []
     },
     {
