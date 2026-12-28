@@ -168,7 +168,7 @@
       ]
     },
     {
-      "title": "十大戦",
+      "title": "十大戦　ジャンプ？",
       "start": "2027-01-01",
       "type": "practice",
       "staff": [
@@ -180,11 +180,11 @@
     {
       "title": "十大戦ジャンプ",
       "start": "2027-01-02",
-      "type": "extra",
+      "type": "practice",
       "staff": [
         "上村"
       ],
-      "place": "野沢",
+      "place": "野沢十大戦ジャンプ",
       "sport": "ジャンプ"
     },
     {
